@@ -150,7 +150,11 @@ function slider(key, min, max, step) {
     range.style.setProperty('--fill', `${((range.value - min) / (max - min)) * 100}%`);
   };
   show();
-  range.addEventListener('input', show);
+  range.addEventListener('input', () => {
+    show();
+    // Het voorbeeld van de balk volgt de transparantie al tijdens het slepen.
+    if (key === 'transparency') panel.querySelector('.look-preview')?.style.setProperty('--bg-opacity', String(1 - range.value / 100));
+  });
   range.addEventListener('change', () => save((c) => (c[key] = Number(range.value))));
   box.append(range, value);
   return box;
@@ -494,15 +498,122 @@ const PAGES = [
 ];
 let settingsPage = 'look';
 
+/** Splitst een selectorlijst op komma's die niet tussen haakjes staan. */
+function splitSelectors(text) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '(') depth++;
+    else if (text[i] === ')') depth--;
+    else if (text[i] === ',' && depth === 0) {
+      parts.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start).trim());
+  return parts;
+}
+
+/** De kleuren en maten van thema's en stijlen staan in style.css op <html>
+ *  (html[data-theme=…], html[data-style=…] …) en gelden dus voor het hele
+ *  paneel. Het voorbeeld en de kleurstalen tonen een ánder thema of een
+ *  andere stijl: daarom krijgen elementen met data-look dezelfde regels, met
+ *  alleen de variabelen (--…). Eén keer, bij het eerste gebruik. */
+let lookRulesScoped = false;
+function scopeLookRules() {
+  if (lookRulesScoped) return;
+  lookRulesScoped = true;
+  const onRoot = /^(html|:root)(\[[^\]]*\]|:not\([^)]*\)|:is\([^)]*\))*$/;
+  for (const sheet of document.styleSheets) {
+    let rules;
+    try {
+      rules = [...sheet.cssRules];
+    } catch {
+      continue;
+    }
+    const added = [];
+    for (const rule of rules) {
+      if (!(rule instanceof CSSStyleRule)) continue;
+      const parts = splitSelectors(rule.selectorText);
+      if (!parts.every((p) => onRoot.test(p))) continue;
+      const props = [...rule.style].filter((p) => p.startsWith('--'));
+      if (!props.length) continue;
+      const selector = parts.map((p) => p.replace(/^(html|:root)/, '[data-look]')).join(', ');
+      added.push(`${selector} { ${props.map((p) => `${p}: ${rule.style.getPropertyValue(p)}`).join('; ')} }`);
+    }
+    for (const text of added) sheet.insertRule(text, sheet.cssRules.length);
+  }
+}
+
+/** Zet een element op thema `theme` en stijl `style`; grootte, licht/donker en
+ *  vervaging zoals de rest van het paneel. */
+function setLook(node, theme, style) {
+  const root = document.documentElement;
+  node.dataset.look = '';
+  node.dataset.theme = theme;
+  node.dataset.style = style;
+  node.dataset.size = root.dataset.size ?? 'm';
+  node.toggleAttribute('data-light', root.hasAttribute('data-light'));
+  node.toggleAttribute('data-acrylic', root.hasAttribute('data-acrylic'));
+}
+
+const START_GLYPHS = { dockey: 'start', fluent: 'startFluent', cupertino: 'startCupertino', adwaita: 'startAdwaita', breeze: 'startBreeze' };
+
+/** Groot voorbeeld van de balk: stijl en kleuren via setLook, vorm, positie en
+ *  transparantie zoals de echte balk (attributen en variabelen op <html>). */
+function lookPreview() {
+  const box = el('div', 'look-preview');
+  box.setAttribute('aria-hidden', 'true');
+  const bar = el('div', 'lp-bar');
+  const start = el('i', 'lp-start');
+  const apps = el('div', 'lp-apps');
+  ['#f0a030', '#2f86e8', '#3fbf6f', '#d6336c', '#7c5ce0'].forEach((color, i) => {
+    const app = el('i', `lp-app${i === 1 ? ' active' : i < 4 ? ' running' : ''}`);
+    app.style.setProperty('--c', color);
+    apps.append(app);
+  });
+  const clock = el('span', 'lp-clock');
+  clock.textContent = new Date().toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hour12: !config.clock24 });
+  bar.append(start, apps, clock);
+  box.append(bar);
+  box.show = (theme, style) => {
+    setLook(box, theme, style);
+    start.innerHTML = glyph[START_GLYPHS[style]] ?? glyph.start;
+  };
+  box.reset = () => box.show(config.theme, config.style || 'dockey');
+  box.reset();
+  return box;
+}
+
 function lookPage() {
-  // Stijlen: een klein bureaublad met de balk in die stijl. Een andere stijl
-  // kiezen zet de kleuren op Automatisch (de eigen kleuren van de stijl);
-  // daarna kun je nog elke andere kleur kiezen.
+  scopeLookRules();
+  const preview = lookPreview();
+  // Aanwijzen (muis of toetsenbord) toont een keuze alvast in het voorbeeld.
+  const hover = (button, show) => {
+    button.addEventListener('pointerenter', show);
+    button.addEventListener('focus', show);
+    button.addEventListener('pointerleave', preview.reset);
+    button.addEventListener('blur', preview.reset);
+  };
+
+  // Stijlen: een uitsnede van de balk in die stijl (en de eigen kleuren van
+  // de stijl): de startknop, een actieve en een draaiende app. Een andere stijl
+  // kiezen zet de kleuren op Automatisch; daarna kun je nog elke andere kleur
+  // kiezen.
   const styles = el('div', 'styles');
   const currentStyle = config.style || 'dockey';
   for (const value of STYLES) {
-    const b = el('button', `swatch${currentStyle === value ? ' on' : ''}`, `<i class="st-${value}"><b></b></i><span></span><small></small>`);
-    b.querySelector('span').textContent = t(`style.${value}`);
+    const b = el(
+      'button',
+      `swatch${currentStyle === value ? ' on' : ''}`,
+      '<i><span class="sc-bar"><b class="sc-start"></b><b class="sc-app active"></b><b class="sc-app"></b></span></i><span></span><small></small>',
+    );
+    const bar = b.querySelector('.sc-bar');
+    setLook(bar, 'auto', value);
+    bar.querySelector('.sc-start').innerHTML = glyph[START_GLYPHS[value]];
+    bar.querySelectorAll('.sc-app').forEach((app, i) => app.style.setProperty('--c', ['#2f86e8', '#3fbf6f'][i]));
+    b.querySelector(':scope > span').textContent = t(`style.${value}`);
     b.querySelector('small').textContent = t(`style.${value}.like`);
     b.addEventListener('click', () => {
       if (value === currentStyle) return;
@@ -511,20 +622,26 @@ function lookPage() {
         c.theme = 'auto';
       });
     });
+    hover(b, () => preview.show(value === currentStyle ? config.theme : 'auto', value));
     styles.append(b);
   }
 
+  // Kleuren: een balkje in die kleur op een stukje bureaublad, met iconen in
+  // de tekstkleur en een streepje in de accentkleur (in de huidige stijl).
   const swatches = el('div', 'swatches');
   for (const value of THEMES) {
-    const b = el('button', `swatch${config.theme === value ? ' on' : ''}`, `<i class="${value}"><b></b></i>`);
+    const b = el('button', `swatch${config.theme === value ? ' on' : ''}`, '<i><span class="chip"><em></em></span></i>');
+    setLook(b.querySelector('.chip'), value, currentStyle);
     b.append(t(`theme.${value}`));
     b.addEventListener('click', () => save((c) => (c.theme = value)));
+    hover(b, () => preview.show(value, currentStyle));
     swatches.append(b);
   }
 
   return [
+    preview,
     group(null, field(t('style.label'), styles, t('style.hint'), true)),
-    group(null, field(t('theme.label'), swatches, null, true)),
+    group(null, field(t('theme.label'), swatches, t('theme.hint'), true)),
     group(null, field(t('transparency.label'), slider('transparency', 0, 80, 5), t('transparency.hint'))),
   ];
 }
