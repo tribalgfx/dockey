@@ -49,7 +49,7 @@ sight.
   widgets below them and the button with the dot grid at the bottom. A slider
   sets how transparent the bar is (Settings → Appearance).
 - **Language**: English or Dutch, following the Windows display language. To
-  pick another language, go to Settings → Appearance → Language; it applies
+  pick another language, go to Settings → General → Language; it applies
   right away.
 - **Updates**: Dockey tells you when a new version is out and updates with one
   click, checking the download first (see
@@ -80,7 +80,7 @@ sight.
 | Click the weather | Now, the coming hours and seven days |
 | Click ^ (system tray) | The other icons; "Choose what's in the bar" pins them |
 | Click a custom widget | The address that belongs to it (for a status widget: the link from the response) |
-| Grab a widget and drag it | Change the order of the widgets (Settings → Default order resets it) |
+| Grab a widget and drag it | Change the order of the widgets (Settings → Widgets → Default order resets it) |
 | Grab an app and drag it | Change the order of the apps: pinned apps among each other (kept), open apps among each other (until Dockey restarts) |
 | Dot on the dot grid | A new version is available: right-click the bar → Update to version … |
 
@@ -195,7 +195,7 @@ run. These files can only be downloaded with a GitHub account and are kept for
   installed. A release without a valid signature isn't offered at all. The installer closes Dockey
   cleanly, replaces the program and starts Dockey again; your settings stay.
   Nothing is downloaded or installed without your click. Automatic checking
-  can be turned off in Settings → Updates; you can also check right away
+  can be turned off in Settings → General → Updates; you can also check right away
   there.
 
   Dockey can do this from version 0.3.0. If you have 0.2.0, update once
@@ -330,7 +330,8 @@ python3 -m http.server 8765 --directory ui
 
 Then open `http://127.0.0.1:8765/index.html`. URL parameters pick a variant,
 for example `?theme=glas&style=fluent&size=l&layout=bar&pos=left&popup=settings`;
-`?max=1` simulates a maximised window, `?badges` shows attention, progress and
+`&page=widgets` opens the settings on that section, `?max=1` simulates a
+maximised window, `?badges` shows attention, progress and
 badges on app buttons, and `?extra` shows the bar of another display.
 
 ## Structure
@@ -370,7 +371,7 @@ files are in `src-tauri/icons/`: `icon.svg` for 32 px and up,
 The weather comes from [Open-Meteo](https://open-meteo.com) (no account or key
 needed). For updates, Dockey asks GitHub for the latest release once a day;
 nothing about you or your PC is sent along (can be turned off in Settings →
-Updates). Otherwise Dockey only connects to the addresses you fill in yourself
+General → Updates). Otherwise Dockey only connects to the addresses you fill in yourself
 (calendars and custom widgets).
 
 ## License

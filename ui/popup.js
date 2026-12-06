@@ -27,7 +27,7 @@ trackBackdrop(panel);
 /** Meldt de gemeten grootte; de backend plaatst en toont daarna het venster.
  *  (Geen requestAnimationFrame: die loopt niet zolang het venster verborgen is.)
  *  Levert meten niets op, dan een veilige standaardmaat per soort paneel. */
-const FALLBACK = { menu: [268, 320], settings: [372, 640], calendar: [292, 380], update: [340, 320] };
+const FALLBACK = { menu: [268, 320], settings: [680, 560], calendar: [292, 380], update: [340, 320] };
 function ready() {
   const [w, h] = FALLBACK[current?.kind] ?? FALLBACK.menu;
   return invoke('popup_ready', { width: (panel.offsetWidth || w) + 24, height: (panel.offsetHeight || h) + 24 });
@@ -156,11 +156,14 @@ function slider(key, min, max, step) {
   return box;
 }
 
+/** Regel met label (en eventueel uitleg) links en de bediening rechts, of
+ *  met `stack` de bediening eronder. Een lege uitleg ('') geeft een lege
+ *  regel die de code later kan vullen. */
 function field(label, control, hint, stack) {
   const row = el('div', `field${stack ? ' stack' : ''}`);
   const text = el('div');
   text.textContent = label;
-  if (hint) {
+  if (hint != null) {
     const h = el('span', 'hint');
     h.textContent = hint;
     text.append(h);
@@ -169,14 +172,25 @@ function field(label, control, hint, stack) {
   return row;
 }
 
+/** Een kaart, met een kopje erboven als er een titel is. */
 function group(title, ...children) {
   const g = el('section', 'group');
-  const h = el('h2');
-  h.textContent = title;
+  if (title) {
+    const h = el('h3');
+    h.textContent = title;
+    g.append(h);
+  }
   const card = el('div', 'card');
   card.append(...children);
-  g.append(h, card);
+  g.append(card);
   return g;
+}
+
+/** Korte uitleg boven aan een onderdeel. */
+function intro(text) {
+  const p = el('p', 'intro');
+  p.textContent = text;
+  return p;
 }
 
 let placeNote = '';
@@ -468,26 +482,19 @@ function calendarSection() {
   return box;
 }
 
-function renderSettings() {
-  const scroll = panel.querySelector('.settings-body')?.scrollTop ?? 0;
-  panel.className = 'settings';
-  panel.replaceChildren();
+// Onderdelen in de zijbalk: [id, icoon, titel, inhoud].
+const PAGES = [
+  ['look', 'palette', 'group.look', lookPage],
+  ['place', 'dock', 'group.place', placePage],
+  ['widgets', 'widgets', 'group.widgets', widgetsPage],
+  ['custom', 'code', 'group.custom', customPage],
+  ['calendars', 'calendar', 'group.calendars', calendarsPage],
+  ['windows', 'windows', 'group.windows', windowsPage],
+  ['general', 'gear', 'group.general', generalPage],
+];
+let settingsPage = 'look';
 
-  const head = el('div', 'settings-head', '<h1></h1>');
-  head.querySelector('h1').textContent = t('settings.title');
-  const x = el('button', 'icon-btn', glyph.close);
-  x.title = t('settings.close');
-  x.addEventListener('click', close);
-  head.append(x);
-
-  const swatches = el('div', 'swatches');
-  for (const value of THEMES) {
-    const b = el('button', `swatch${config.theme === value ? ' on' : ''}`, `<i class="${value}"><b></b></i>`);
-    b.append(t(`theme.${value}`));
-    b.addEventListener('click', () => save((c) => (c.theme = value)));
-    swatches.append(b);
-  }
-
+function lookPage() {
   // Stijlen: een klein bureaublad met de balk in die stijl. Een andere stijl
   // kiezen zet de kleuren op Automatisch (de eigen kleuren van de stijl);
   // daarna kun je nog elke andere kleur kiezen.
@@ -507,6 +514,49 @@ function renderSettings() {
     styles.append(b);
   }
 
+  const swatches = el('div', 'swatches');
+  for (const value of THEMES) {
+    const b = el('button', `swatch${config.theme === value ? ' on' : ''}`, `<i class="${value}"><b></b></i>`);
+    b.append(t(`theme.${value}`));
+    b.addEventListener('click', () => save((c) => (c.theme = value)));
+    swatches.append(b);
+  }
+
+  return [
+    group(null, field(t('style.label'), styles, t('style.hint'), true)),
+    group(null, field(t('theme.label'), swatches, null, true)),
+    group(null, field(t('transparency.label'), slider('transparency', 0, 80, 5), t('transparency.hint'))),
+  ];
+}
+
+function placePage() {
+  // "Apps per scherm" doet alleen iets met een balk op elk scherm.
+  const perMonitor = field(
+    t('perMonitor.label'),
+    toggle(() => config.appsPerMonitor !== false, (c, v) => (c.appsPerMonitor = v)),
+    t('perMonitor.hint'),
+  );
+  if (!config.allMonitors) {
+    perMonitor.classList.add('off');
+    perMonitor.inert = true;
+  }
+  return [
+    group(
+      null,
+      field(t('pos.label'), seg('position', ['bottom', 'top', 'left', 'right'].map((v) => [v, t(`pos.${v}`)]))),
+      field(t('layout.label'), seg('layout', ['dock', 'panel', 'bar'].map((v) => [v, t(`layout.${v}`)]))),
+      field(t('size.label'), seg('size', ['s', 'm', 'l'].map((v) => [v, t(`size.${v}`)]))),
+      field(t('expand.label'), toggle(() => config.expandOnMaximize, (c, v) => (c.expandOnMaximize = v)), t('expand.hint')),
+    ),
+    group(
+      t('group.monitors'),
+      field(t('monitors.label'), toggle(() => config.allMonitors, (c, v) => (c.allMonitors = v)), t('monitors.hint')),
+      perMonitor,
+    ),
+  ];
+}
+
+function widgetsPage() {
   const checks = el('div', 'checks');
   for (const key of WIDGETS) {
     const on = !!config.widgets[key];
@@ -517,14 +567,16 @@ function renderSettings() {
     b.addEventListener('click', () => save((c) => (c.widgets[key] = !c.widgets[key])));
     checks.append(b);
   }
+  const shown = group(null, checks);
+  shown.append(orderHint());
 
   const place = el('form', 'place', '<input type="text" spellcheck="false"><button class="btn"></button>');
   const input = place.querySelector('input');
   input.placeholder = t('place.placeholder');
   place.querySelector('button').textContent = t('place.search');
   input.value = config.weather.place;
-  const note = el('div', 'note');
-  note.textContent = placeNote;
+  const placeRow = field(t('place.label'), place, placeNote || t('place.hint'));
+  const note = placeRow.querySelector('.hint');
   place.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = input.value.trim();
@@ -544,68 +596,107 @@ function renderSettings() {
     }
   });
 
-  const placeRow = el('div', 'place-row');
-  placeRow.append(place, note);
-
-  const body = el('div', 'settings-body');
-  body.addEventListener('scroll', () => body.classList.toggle('scrolled', body.scrollTop > 0));
-  body.append(
-    group(
-      t('group.look'),
-      field(t('style.label'), styles, t('style.hint'), true),
-      field(t('theme.label'), swatches, null, true),
-      field(t('transparency.label'), slider('transparency', 0, 80, 5), t('transparency.hint'), true),
-      field(t('lang.label'), seg('language', [['auto', t('lang.auto')], ['nl', 'Nederlands'], ['en', 'English']])),
-    ),
-    group(
-      t('group.place'),
-      field(t('pos.label'), seg('position', ['bottom', 'top', 'left', 'right'].map((v) => [v, t(`pos.${v}`)]))),
-      field(t('layout.label'), seg('layout', ['dock', 'panel', 'bar'].map((v) => [v, t(`layout.${v}`)]))),
-      field(t('size.label'), seg('size', ['s', 'm', 'l'].map((v) => [v, t(`size.${v}`)]))),
-      field(
-        t('expand.label'),
-        toggle(() => config.expandOnMaximize, (c, v) => (c.expandOnMaximize = v)),
-        t('expand.hint'),
-      ),
-      field(t('monitors.label'), toggle(() => config.allMonitors, (c, v) => (c.allMonitors = v)), t('monitors.hint')),
-      field(
-        t('perMonitor.label'),
-        toggle(() => config.appsPerMonitor !== false, (c, v) => (c.appsPerMonitor = v)),
-        t('perMonitor.hint'),
-      ),
-    ),
-    group(t('group.widgets'), checks, placeRow, orderHint()),
-    group(t('group.custom'), customSection()),
-    group(t('group.calendars'), calendarSection()),
+  return [
+    shown,
+    group(t('widget.weather'), placeRow),
     group(
       t('group.clock'),
       field(t('clock.24h'), toggle(() => config.clock24, (c, v) => (c.clock24 = v))),
       field(t('clock.seconds'), toggle(() => config.showSeconds, (c, v) => (c.showSeconds = v))),
     ),
+  ];
+}
+
+function customPage() {
+  return [intro(t('custom.intro')), group(null, customSection())];
+}
+
+function calendarsPage() {
+  return [intro(t('cal.intro')), group(null, calendarSection())];
+}
+
+function windowsPage() {
+  return [
     group(
-      t('group.windows'),
+      null,
       field(t('taskbar.label'), seg('taskbar', ['hidden', 'autohide', 'none'].map((v) => [v, t(`taskbar.${v}`)])), t('taskbar.hint'), true),
       field(t('reserve.label'), toggle(() => config.reserveSpace, (c, v) => (c.reserveSpace = v)), t('reserve.hint')),
       field(t('previews.label'), toggle(() => config.previews !== false, (c, v) => (c.previews = v)), t('previews.hint')),
+    ),
+  ];
+}
+
+function generalPage() {
+  return [
+    group(
+      null,
+      field(t('lang.label'), seg('language', [['auto', t('lang.auto')], ['nl', 'Nederlands'], ['en', 'English']])),
       field(t('autostart.label'), toggle(() => config.autostart, (c, v) => (c.autostart = v))),
     ),
     group(
       t('group.updates'),
-      field(t('update.auto'), toggle(() => config.updateCheck, (c, v) => (c.updateCheck = v)), t('update.autoHint')),
       updateCheckRow(),
+      field(t('update.auto'), toggle(() => config.updateCheck, (c, v) => (c.updateCheck = v)), t('update.autoHint')),
     ),
-  );
+  ];
+}
 
-  const foot = el('div', 'settings-foot', '<span></span>');
-  foot.querySelector('span').textContent = `Dockey ${version}`;
-  const quit = el('button', 'btn', `${glyph.power}<span></span>`);
+function showPage(id) {
+  if (id === settingsPage) return;
+  settingsPage = id;
+  renderSettings();
+}
+
+function renderSettings() {
+  const oldBody = panel.querySelector('.settings-body');
+  const scroll = oldBody?.dataset.page === settingsPage ? oldBody.scrollTop : 0;
+  const navFocus = Boolean(document.activeElement?.closest?.('.settings-nav'));
+  const page = PAGES.find(([id]) => id === settingsPage) ?? PAGES[0];
+  panel.className = 'settings';
+  panel.replaceChildren();
+
+  // Zijbalk: de onderdelen, met Afsluiten onderaan.
+  const nav = el('nav', 'settings-nav', '<h1></h1>');
+  nav.querySelector('h1').textContent = t('settings.title');
+  for (const [id, icon, title] of PAGES) {
+    const b = el('button', `nav-item${id === page[0] ? ' on' : ''}`, `${glyph[icon]}<span></span>`);
+    b.dataset.page = id;
+    b.querySelector('span').textContent = t(title);
+    if (id === page[0]) b.setAttribute('aria-current', 'page');
+    b.addEventListener('click', () => showPage(id));
+    nav.append(b);
+  }
+  // Pijltjes omhoog/omlaag lopen door de onderdelen.
+  nav.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const i = PAGES.findIndex(([id]) => id === settingsPage);
+    showPage(PAGES[(i + (e.key === 'ArrowDown' ? 1 : PAGES.length - 1)) % PAGES.length][0]);
+  });
+  const quit = el('button', 'nav-item quit', `${glyph.power}<span></span>`);
   quit.querySelector('span').textContent = t('settings.quit');
+  quit.title = t('menu.quit');
   quit.addEventListener('click', () => invoke('quit'));
-  foot.append(quit);
+  nav.append(quit);
 
-  panel.append(head, body, foot);
+  const head = el('div', 'settings-head', '<h2></h2>');
+  head.querySelector('h2').textContent = t(page[2]);
+  const x = el('button', 'icon-btn', glyph.close);
+  x.title = t('settings.close');
+  x.addEventListener('click', close);
+  head.append(x);
+
+  const body = el('div', 'settings-body');
+  body.dataset.page = page[0];
+  body.addEventListener('scroll', () => body.classList.toggle('scrolled', body.scrollTop > 0));
+  body.append(...page[3]());
+
+  const main = el('div', 'settings-main');
+  main.append(head, body);
+  panel.append(nav, main);
   body.scrollTop = scroll;
   body.classList.toggle('scrolled', scroll > 0);
+  if (navFocus) panel.querySelector('.nav-item.on')?.focus();
 }
 
 // --------------------------------------------------------------- kalender --
@@ -641,7 +732,7 @@ function agendaList() {
   if (!agenda.calendars.length) {
     const link = el('button', 'link');
     link.textContent = t('cal.link');
-    link.addEventListener('click', () => emit('open-settings'));
+    link.addEventListener('click', () => emit('open-settings', { page: 'calendars' }));
     const p = el('div', 'note');
     p.append(t('cal.none'), link);
     box.append(p);
@@ -967,13 +1058,13 @@ function renderUpdate() {
   panel.append(actions, note);
 }
 
-/** "Nu controleren" in de instellingen, met de uitkomst ernaast. */
+/** De huidige versie met "Nu controleren" ernaast, en de uitkomst eronder. */
 function updateCheckRow() {
   const row = el('div', 'actions');
   const check = el('button', 'btn');
   check.textContent = t('update.check');
-  const note = el('div', 'note');
-  note.textContent = checkNote;
+  const box = field(`Dockey ${version}`, row, checkNote || (pendingUpdate ? t('update.found', pendingUpdate.version) : ''));
+  const note = box.querySelector('.hint');
   check.addEventListener('click', async () => {
     note.textContent = t('update.checking');
     try {
@@ -994,8 +1085,6 @@ function updateCheckRow() {
     show.addEventListener('click', () => emit('open-update'));
     row.append(show);
   }
-  const box = el('div');
-  box.append(row, note);
   return box;
 }
 
@@ -1028,6 +1117,8 @@ listen('popup:render', async (request) => {
     calNote = '';
     calForm = null;
   }
+  // Openen op een bepaald onderdeel, bijv. "Agenda koppelen" in de kalender.
+  if (request.kind === 'settings' && PAGES.some(([id]) => id === request.payload?.page)) settingsPage = request.payload.page;
   if (request.kind === 'calendar' && current?.kind !== 'calendar') selectedDay = startOfDay(Date.now());
   current = request;
   shown = true;

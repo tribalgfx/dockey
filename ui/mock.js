@@ -2,6 +2,7 @@
 // In de echte app wordt dit bestand niet geladen.
 //
 // URL-parameters: ?lang=en&theme=wit&style=fluent&light=1&accent=%23e81123&size=l&layout=bar&pos=top&max=1&popup=settings|calendar|menu|dock-menu
+//                 &page=look|place|widgets|custom|calendars|windows|general (onderdeel van de instellingen)
 //                 &geenvoorbeelden (venstervoorbeelden uit)
 
 function create() {
@@ -393,7 +394,7 @@ function create() {
       bus.emit('stats', { ...stats });
     }
     const auto = params.get('popup');
-    if (auto === 'settings') return bus.emit('open-settings');
+    if (auto === 'settings') return bus.emit('open-settings', params.has('page') ? { page: params.get('page') } : undefined);
     const node = document.querySelector({ 'dock-menu': '#start', calendar: '.clock', menu: '.tile.multi' }[auto]);
     node?.dispatchEvent(new MouseEvent(auto === 'calendar' ? 'click' : 'contextmenu', { bubbles: true, cancelable: true }));
   }, 300);

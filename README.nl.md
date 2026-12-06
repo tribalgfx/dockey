@@ -49,7 +49,7 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
   De transparantie van de balk stel je in met een schuifregelaar (Instellingen →
   Uiterlijk).
 - **Taal**: Nederlands of Engels, net als de weergavetaal van Windows. Een
-  andere taal kies je in Instellingen → Uiterlijk → Taal; die geldt meteen.
+  andere taal kies je in Instellingen → Algemeen → Taal; die geldt meteen.
 - **Bijwerken**: Dockey meldt zelf als er een nieuwe versie is en werkt na een
   klik bij, met een controle van de download (zie
   [Bijwerken en verwijderen](#bijwerken-en-verwijderen)).
@@ -79,7 +79,7 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
 | Klik op het weer | Nu, de komende uren en zeven dagen |
 | Klik op ^ (systeemvak) | De overige pictogrammen; "Kiezen wat in de balk staat" zet ze vast |
 | Klik op een eigen widget | Het adres dat erbij hoort (bij een statuswidget: de link uit het antwoord) |
-| Widget vastpakken en slepen | Volgorde van de widgets veranderen (Instellingen → Standaardvolgorde zet hem terug) |
+| Widget vastpakken en slepen | Volgorde van de widgets veranderen (Instellingen → Widgets → Standaardvolgorde zet hem terug) |
 | App vastpakken en slepen | Volgorde van de apps veranderen: vastgemaakte apps onderling (blijft bewaard), open apps onderling (tot Dockey herstart) |
 | Stipje op het puntenraster | Er is een nieuwe versie: rechtsklik op de balk → Bijwerken naar versie … |
 
@@ -197,7 +197,7 @@ blijven 90 dagen staan.
   De installer sluit Dockey netjes af, vervangt het programma en start Dockey
   daarna opnieuw; je instellingen blijven staan. Zonder je klik wordt er niets
   gedownload of geïnstalleerd. Het automatisch kijken zet je uit in
-  Instellingen → Updates; daar kun je ook meteen controleren.
+  Instellingen → Algemeen → Updates; daar kun je ook meteen controleren.
 
   Dit kan Dockey vanaf versie 0.3.0. Heb je 0.2.0, werk dan één keer zelf bij
   met de installer van de nieuwste release (zie hieronder); daarna gaat het
@@ -335,7 +335,8 @@ python3 -m http.server 8765 --directory ui
 
 Open dan `http://127.0.0.1:8765/index.html`. Met URL-parameters kies je een
 variant, bijvoorbeeld `?theme=glas&style=fluent&size=l&layout=bar&pos=left&popup=settings`;
-`?max=1` bootst een gemaximaliseerd venster na, `?badges` toont aandacht,
+`&page=widgets` opent de instellingen op dat onderdeel, `?max=1` bootst een
+gemaximaliseerd venster na, `?badges` toont aandacht,
 voortgang en badges op app-knoppen, en `?extra` de balk van een ander scherm.
 
 ## Opbouw
@@ -373,7 +374,7 @@ bronbestanden staan in `src-tauri/icons/`: `icon.svg` voor 32 px en groter,
 Het weer komt van [Open-Meteo](https://open-meteo.com) (geen account of sleutel
 nodig). Voor updates vraagt Dockey eens per dag de nieuwste release op bij
 GitHub; daarbij gaat niets over jou of je pc mee (uit te zetten in Instellingen
-→ Updates). Verder maakt Dockey alleen verbinding met de adressen die je zelf
+→ Algemeen → Updates). Verder maakt Dockey alleen verbinding met de adressen die je zelf
 invult (agenda's en eigen widgets).
 
 ## Licentie

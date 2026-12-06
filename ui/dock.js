@@ -911,7 +911,8 @@ start.innerHTML = [
 start.dataset.popup = 'dock-menu';
 start.addEventListener('click', () => invoke('send_keys', { name: 'start' }));
 
-const openSettings = () => openPopup('settings', 'settings', {}, start);
+/** `page` = onderdeel om mee te openen (zie PAGES in popup.js); anders het vorige. */
+const openSettings = (page) => openPopup('settings', 'settings', page ? { page } : {}, start);
 const openUpdate = () => openPopup('update', 'update', {}, start);
 
 /** Staat er een nieuwe versie klaar? Dan een stipje op de startknop. */
@@ -953,7 +954,7 @@ await Promise.all([
     else scheduleHide();
   }),
   // Instellingen en updates opent de hoofdbalk (ook als het menu van een andere balk kwam).
-  listen('open-settings', () => state.mainDock && openSettings()),
+  listen('open-settings', (request) => state.mainDock && openSettings(request?.page)),
   listen('open-update', () => state.mainDock && openUpdate()),
   listen('update', (update) => {
     state.update = update;

@@ -45,6 +45,11 @@ export const glyph = {
   chevron: svg('<path d="M4 10l4-4 4 4"/>'),
   calendar: svg('<rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.8h11M5.5 2v3M10.5 2v3"/>'),
   bolt: solid('<path d="M9 1.5 3.5 9H7.4L6.6 14.5 12.5 6.8H8.4z"/>'),
+  // Zijbalk van de instellingen.
+  palette: svg('<path d="M8 2.2a5.8 5.8 0 1 0 0 11.6c.8 0 1.2-.5 1.2-1.1 0-.7-.6-.9-.6-1.6 0-.6.5-1.1 1.2-1.1h1.5a2.5 2.5 0 0 0 2.5-2.5c0-2.9-2.6-5.3-5.8-5.3z"/><circle cx="5.1" cy="7.4" r=".85" fill="currentColor" stroke="none"/><circle cx="7.4" cy="5" r=".85" fill="currentColor" stroke="none"/><circle cx="10.4" cy="5.6" r=".85" fill="currentColor" stroke="none"/>'),
+  dock: svg('<rect x="1.8" y="2.5" width="12.4" height="11" rx="2"/><path d="M5 10.6h6" stroke-width="2"/>'),
+  widgets: svg('<rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1.2"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1.2"/><rect x="9" y="9" width="4.8" height="4.8" rx="1.2"/><path d="M11.4 1.7 14.3 4.6 11.4 7.5 8.5 4.6z"/>'),
+  code: svg('<path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/>'),
 };
 
 /** Accu-icoon met gevuld niveau (0–100). */
