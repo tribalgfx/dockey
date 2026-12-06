@@ -652,9 +652,9 @@ html[data-pos="right"] #panel { --panel-from: translateX(8px); transform-origin:
 .seg button.on { background: var(--thumb); color: var(--ink); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .14); }
 
 /* Thema's: een klein bureaublad met de balk erop, in de kleur van het thema. */
-.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 8px; }
+.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; }
 .swatches .swatch i { aspect-ratio: 5 / 2; }
-.styles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.styles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 4px; }
 .swatch small { margin-top: -5px; font-size: 10.5px; opacity: .8; white-space: nowrap; }
 .swatch { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--ink-2); font-size: 11.5px; }
 .swatch i {

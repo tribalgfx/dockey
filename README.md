@@ -379,3 +379,8 @@ General → Updates). Otherwise Dockey only connects to the addresses you fill i
 Dockey is licensed under the [GNU General Public License, version 3 or later](LICENSE)
 (GPL-3.0-or-later). You may use, modify and distribute it; a modified version
 you distribute is then also under the GPL, with the source code included.
+
+Windows is a trademark of Microsoft, macOS of Apple, GNOME of the GNOME
+Foundation and KDE of KDE e.V. Dockey's styles are only inspired by them:
+Dockey is not affiliated with or endorsed by these parties, and uses none of
+their logos.

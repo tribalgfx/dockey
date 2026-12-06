@@ -9,9 +9,10 @@ export const glyph = {
     .flatMap((y) => [3.5, 10, 16.5].map((x) => `<circle cx="${x}" cy="${y}" r="2"/>`))
     .join('')}</svg>`,
   // Startknoppen per stijl (zie startGlyphs); bewust geen logo's van bedrijven of projecten.
-  // Fluent: vier vlakken in de accentkleur, zoals de Start-knop van Windows 11.
-  startFluent: `<svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor">${[[1, 1], [10.4, 1], [1, 10.4], [10.4, 10.4]]
-    .map(([x, y]) => `<rect x="${x}" y="${y}" width="8.6" height="8.6" rx="1"/>`)
+  // Fluent: vier stippen in de accentkleur. Geen vier vierkantjes: dat is het
+  // Windows-logo.
+  startFluent: `<svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor">${[[5, 5], [15, 5], [5, 15], [15, 15]]
+    .map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="3.9"/>`)
     .join('')}</svg>`,
   // Cupertino: een raster van afgeronde app-tegels, zoals Launchpad.
   startCupertino: `<svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor">${[1.5, 8, 14.5]

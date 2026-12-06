@@ -383,3 +383,8 @@ Dockey valt onder de [GNU General Public License, versie 3 of later](LICENSE)
 (GPL-3.0-or-later). Je mag het gebruiken, aanpassen en verspreiden; een
 aangepaste versie die je verspreidt, valt dan ook onder de GPL, met de broncode
 erbij.
+
+Windows is een merk van Microsoft, macOS van Apple, GNOME van de GNOME
+Foundation en KDE van KDE e.V. De stijlen van Dockey zijn er alleen op
+geïnspireerd: Dockey is niet aan deze partijen verbonden en wordt niet door hen
+ondersteund, en gebruikt geen logo's van hen.
