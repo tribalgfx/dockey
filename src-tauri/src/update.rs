@@ -1,15 +1,18 @@
 //! Updates: Dockey vraagt bij GitHub de nieuwste release op en biedt die aan
 //! als die nieuwer is. Pas na een klik op "Nu bijwerken" downloadt Dockey de
 //! installer, controleert hem met het SHA-256-controlegetal dat GitHub bij de
-//! release vermeldt én met de handtekening ernaast (`<installer>.sig`), en
+//! release vermeldt én met de handtekening ernaast (`<installer>.sig2`), en
 //! start hem stil. De installer sluit Dockey netjes af, vervangt het programma
 //! en start het daarna weer (/STARTAFTER=1, zie installer\Dockey.iss).
 //!
 //! De handtekening (ECDSA P-256 over SHA-256) is gezet met een privésleutel die
 //! niet op GitHub staat (zie scripts\sign-installer.ps1); de publieke sleutel
 //! zit in Dockey zelf (update-key.pub). Wie toegang tot GitHub krijgt, kan dus
-//! nog geen installer maken die Dockey accepteert. Een release zonder (geldige)
-//! handtekening bieden we niet aan.
+//! nog geen installer maken die Dockey accepteert. De handtekening dekt de naam
+//! van de installer (met de versie) samen met zijn SHA-256: een oude, echt
+//! ondertekende installer kan dus ook niet als nieuwere versie terugkomen. Een
+//! release zonder (geldige) handtekening bieden we niet aan. (`<installer>.sig`,
+//! alleen over het bestand, is er nog voor Dockey 0.6.1 en ouder.)
 //!
 //! Bij het kijken gaat er niets over de gebruiker mee: alleen een verzoek om de
 //! nieuwste release, met "Dockey" als User-Agent.
@@ -106,7 +109,7 @@ fn parse(body: &str) -> Result<Option<Release>, String> {
     let version = format!("{}.{}.{}", latest.0, latest.1, latest.2);
     let name = format!("Dockey-Setup-{version}.exe");
     let asset = |wanted: &str| v["assets"].as_array().and_then(|list| list.iter().find(|a| a["name"].as_str() == Some(wanted)));
-    let (Some(installer), Some(signature)) = (asset(&name), asset(&format!("{name}.sig"))) else {
+    let (Some(installer), Some(signature)) = (asset(&name), asset(&format!("{name}.sig2"))) else {
         return Ok(None);
     };
     let (Some(url), Some(size), Some(sha256), Some(signature_url)) = (
@@ -155,7 +158,7 @@ pub fn download_and_start(release: &Release) -> Result<(), String> {
         return Err("ERR_UPDATE_HASH".into());
     }
     let signature = download_signature(&release.signature_url)?;
-    if !verify_signature(PUBLIC_KEY, &digest, &signature) {
+    if !verify_signature(PUBLIC_KEY, &signed_digest(&release.name, &digest)?, &signature) {
         return Err("ERR_UPDATE_SIGNATURE".into());
     }
 
@@ -175,6 +178,12 @@ pub fn download_and_start(release: &Release) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     crate::util::log(&format!("update naar {} gestart", release.version));
     Ok(())
+}
+
+/// Wat er ondertekend is: SHA-256 van "Dockey-Setup-x.y.z.exe:<sha256 in hex>"
+/// (zie scripts\sign-installer.ps1).
+fn signed_digest(name: &str, digest: &[u8; 32]) -> Result<[u8; 32], String> {
+    sha256(format!("{name}:{}", hex(digest)).as_bytes())
 }
 
 /// De handtekening bij de installer: base64 van r en s (samen 64 bytes).
@@ -245,7 +254,7 @@ mod tests {
         let version = tag.trim_start_matches('v');
         let digest = digest.map(|d| format!(r#","digest":"{d}""#)).unwrap_or_default();
         let sig = if signed {
-            format!(r#",{{"name":"Dockey-Setup-{version}.exe.sig","size":88,"browser_download_url":"{base}/{tag}/Dockey-Setup-{version}.exe.sig"}}"#)
+            format!(r#",{{"name":"Dockey-Setup-{version}.exe.sig2","size":88,"browser_download_url":"{base}/{tag}/Dockey-Setup-{version}.exe.sig2"}}"#)
         } else {
             String::new()
         };
@@ -276,7 +285,7 @@ mod tests {
         assert_eq!(r.version, "99.0.0");
         assert_eq!(r.name, "Dockey-Setup-99.0.0.exe");
         assert_eq!(r.sha256, DIGEST[7..].to_ascii_lowercase());
-        assert_eq!(r.signature_url, format!("{DL}/v99.0.0/Dockey-Setup-99.0.0.exe.sig"));
+        assert_eq!(r.signature_url, format!("{DL}/v99.0.0/Dockey-Setup-99.0.0.exe.sig2"));
         assert_eq!(r.page, "https://github.com/tribalgfx/dockey/releases/tag/v99.0.0");
     }
 
@@ -295,6 +304,8 @@ mod tests {
     fn alleen_eigen_ondertekende_downloads() {
         // Zonder handtekening, of een download van ergens anders: niet aanbieden.
         assert!(parse(&release_with("v99.0.0", false, Some(DIGEST), DL, false)).unwrap().is_none());
+        // Alleen de oude .sig (zonder naam en versie): niet aanbieden.
+        assert!(parse(&release_json("v99.0.0", false, Some(DIGEST)).replace(".sig2", ".sig")).unwrap().is_none());
         assert!(parse(&release_with("v99.0.0", false, Some(DIGEST), "https://example.org/x", true)).unwrap().is_none());
         let lookalike = "https://github.com/tribalgfx/dockey/releasesx/download";
         assert!(parse(&release_with("v99.0.0", false, Some(DIGEST), lookalike, true)).unwrap().is_none());
@@ -304,10 +315,26 @@ mod tests {
         assert_eq!(parse(&body).unwrap().expect("update").page, RELEASES);
     }
 
-    // Een testsleutel, alleen voor deze test gemaakt met scripts\sign-installer.ps1,
-    // en zijn handtekening over "abc".
-    const TEST_KEY: &str = "YO8ehODzPzAakpi2jDLvWImOoEYr62/8pmAyyABgKLUJWaAzX36UQlNehlfq1wCvOPCdk9blKsTNtB6mfRXodw==";
-    const TEST_SIG: &str = "iX3s/x1F5Mbr3EtPzxoTseX4gypWGh66pVtov61Z9Lid7UXP4g2Z1TNFtvJvHM9T5VbFwdngZtQesJJhmbgEHg==";
+    // Een testsleutel, alleen voor deze test gemaakt met scripts\sign-installer.ps1 -NewKey, en
+    // wat dat script schreef voor een bestand Dockey-Setup-1.0.0.exe met "abc" erin: .sig
+    // (alleen het bestand) en .sig2 (naam en SHA-256 samen).
+    const TEST_KEY: &str = "4VcKqOJrpUClKZjJS+Tcs89d8TguoftUmz0O4En1wZ2+ujeaYNbFr2j/uHwgPGCDFIyQnWQrbv++shwIm9Ofpg==";
+    const TEST_SIG: &str = "axAZ0FGI0w6Dm44flOr0kFkbisNLOm5ERvUcj6s56eb4vtHayOc/uKWzx0UatKn1l4Dw5QsUp5fUm2oziWO3Ig==";
+    const TEST_SIG2: &str = "haTQXHDjcQ7hH56iriJLmRWhWhwjbNK9S6Dgr+pqCdMDeTqduYYtIq3WoIHcKIH7WM0gL2bm7h1KYn8VxishlA==";
+
+    #[test]
+    fn handtekening_hoort_bij_naam_en_versie() {
+        use base64::Engine;
+        let sig = base64::engine::general_purpose::STANDARD.decode(TEST_SIG2).unwrap();
+        let abc = sha256(b"abc").unwrap();
+        let signed = |name: &str| signed_digest(name, &abc).unwrap();
+        assert!(verify_signature(TEST_KEY, &signed("Dockey-Setup-1.0.0.exe"), &sig));
+        // Hetzelfde bestand als andere (nieuwere) versie: geweigerd.
+        assert!(!verify_signature(TEST_KEY, &signed("Dockey-Setup-99.0.0.exe"), &sig));
+        // Alleen over het bestand (de oude .sig) telt niet als .sig2.
+        let old = base64::engine::general_purpose::STANDARD.decode(TEST_SIG).unwrap();
+        assert!(!verify_signature(TEST_KEY, &signed("Dockey-Setup-1.0.0.exe"), &old));
+    }
 
     #[test]
     fn handtekening() {

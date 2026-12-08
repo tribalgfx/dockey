@@ -15,7 +15,7 @@
 //! Hetzelfde venster leidt ook voortgang en badges van app-knoppen naar
 //! Dockey (zie taskband.rs).
 
-use crate::util::{from_wide, log};
+use crate::util::{exe_path, from_wide, log, pid_of};
 use serde::Serialize;
 use std::ffi::c_void;
 use std::mem::size_of;
@@ -23,13 +23,10 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
-use windows::core::{w, PCWSTR, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, WPARAM};
+use windows::core::{w, PCWSTR};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::Threading::{
-    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-};
 use windows::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -95,12 +92,6 @@ fn own_hwnd() -> Option<HWND> {
     (raw != 0).then_some(HWND(raw as *mut c_void))
 }
 
-fn pid_of(h: HWND) -> u32 {
-    let mut pid = 0u32;
-    unsafe { GetWindowThreadProcessId(h, Some(&mut pid)) };
-    pid
-}
-
 /// Voert AppBar-berichten van Dockey zelf uit met ons venster even onderaan.
 /// `SHAppBarMessage` stuurt naar het eerste `Shell_TrayWnd`; is dat het onze,
 /// dan zit het "systeemvak" in hetzelfde proces en geeft shell32 een interne
@@ -147,21 +138,6 @@ fn taskbar_created() -> u32 {
     *MSG.get_or_init(|| unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) })
 }
 
-fn exe_of(hwnd: u32) -> String {
-    unsafe {
-        let pid = pid_of(HWND(hwnd as usize as *mut c_void));
-        let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return String::new() };
-        let mut buf = [0u16; 1024];
-        let mut len = buf.len() as u32;
-        let path = QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len)
-            .ok()
-            .map(|_| String::from_utf16_lossy(&buf[..len as usize]).to_lowercase())
-            .unwrap_or_default();
-        let _ = CloseHandle(process);
-        path
-    }
-}
-
 // ------------------------------------------------------------- berichten --
 
 fn u32_at(b: &[u8], off: usize) -> Option<u32> {
@@ -199,7 +175,7 @@ fn handle_notify(data: &[u8]) {
             let index = match pos {
                 Some(i) => i,
                 None if message == NIM_ADD => {
-                    let exe = exe_of(hwnd);
+                    let exe = exe_path(pid_of(HWND(hwnd as usize as *mut c_void))).unwrap_or_default().to_lowercase();
                     let mut key = match guid {
                         Some(g) => format!("guid:{}", g.iter().map(|b| format!("{b:02x}")).collect::<String>()),
                         None => format!("{exe}#{uid}"),

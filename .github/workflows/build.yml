@@ -28,6 +28,14 @@ jobs:
       - name: Bouwen
         run: cargo build --release --locked
 
+      # O.a. de controle van updates (handtekening, downloadadressen).
+      - name: Testen
+        run: cargo test --locked
+
+      - name: iCal-tests
+        working-directory: .
+        run: node --test tests/ical.test.mjs
+
       - uses: actions/upload-artifact@v7
         with:
           name: dockey-windows-x64

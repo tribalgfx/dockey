@@ -190,8 +190,9 @@ blijven 90 dagen staan.
   je wat er nieuw is en kies je **Nu bijwerken**: Dockey downloadt de
   installer, controleert hem met het SHA-256-controlegetal dat GitHub bij de
   release vermeldt en met de handtekening ernaast
-  (`Dockey-Setup-<versie>.exe.sig`, gezet met een sleutel die niet op GitHub
-  staat), en start hem. Klopt een van beide niet, dan wordt er niets
+  (`Dockey-Setup-<versie>.exe.sig2`, gezet met een sleutel die niet op GitHub
+  staat, over de naam en het controlegetal van de installer samen), en start
+  hem. Klopt een van beide niet, dan wordt er niets
   geïnstalleerd. Een release zonder geldige handtekening wordt niet eens
   aangeboden.
   De installer sluit Dockey netjes af, vervangt het programma en start Dockey
@@ -256,8 +257,11 @@ GitHub of in een CI-geheim; ondertekenen gebeurt dus lokaal:
 .\scripts\sign-installer.ps1 artifacts\Dockey-Setup-<versie>.exe
 ```
 
-Zet het `Dockey-Setup-<versie>.exe.sig` dat dat oplevert naast de installer
-bij de release. Raak je de sleutel kwijt, dan kunnen geïnstalleerde exemplaren
+Zet de `Dockey-Setup-<versie>.exe.sig2` en `Dockey-Setup-<versie>.exe.sig`
+die dat oplevert naast de installer bij de release. De `.sig2` ondertekent de
+naam van de installer (en dus de versie) samen met het controlegetal: een oude
+ondertekende installer kan zo niet opnieuw als nieuwere versie verschijnen.
+Dockey 0.6.1 en ouder kennen alleen de `.sig`. Raak je de sleutel kwijt, dan kunnen geïnstalleerde exemplaren
 niet meer vanzelf bijwerken; bewaar dus een kopie op een veilige plek.
 
 ### Zelf bouwen (op Windows)
@@ -364,6 +368,7 @@ src-tauri/           Windows-kant (Rust, Tauri 2)
   src/tray.rs            het systeemvak in de balk
   update-key.pub         publieke sleutel waarmee update-installers ondertekend moeten zijn
 scripts/             build-installer.ps1 (installer), sign-installer.ps1 (handtekening bij een release)
+tests/               ical.test.mjs: tests voor de iCal-lezer (node --test tests/ical.test.mjs)
 ```
 
 Het logo is een D met ezelsoren (een knipoog naar *Donkie*); het gat in de D

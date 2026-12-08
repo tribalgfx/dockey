@@ -9,6 +9,14 @@ export const invoke = (cmd, args) => tauri.core.invoke(cmd, args);
 export const listen = (event, handler) => tauri.event.listen(event, (e) => handler(e.payload));
 export const emit = (event, payload) => tauri.event.emit(event, payload);
 
+/** Een element met klasse en eventueel vaste HTML (nooit tekst van buiten: die via textContent). */
+export function el(tag, cls, html) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (html != null) node.innerHTML = html;
+  return node;
+}
+
 // Kan Windows echte vervaging (acrylic) achter het glasthema tekenen? Dat
 // meldt de backend in get_initial; de voorbeeldmodus kan het met ?acrylic=1
 // nabootsen (zonder echte vervaging).

@@ -1,4 +1,4 @@
-// iCal-lezer (VEVENT → { title, location, start, end, allDay }). Herhalingen worden uitgevouwen binnen een
+// iCal-lezer (VEVENT → { title, location, start, end, allDay }; het eind uit DTEND of DURATION). Herhalingen worden uitgevouwen binnen een
 // venster van een jaar terug tot twee jaar vooruit: RRULE met BYDAY, BYMONTHDAY, BYMONTH,
 // BYSETPOS, INTERVAL, COUNT en UNTIL, plus RDATE, EXDATE en losse wijzigingen in een reeks
 // (RECURRENCE-ID). Tijden zonder zone gelden in de tijdzone van deze pc.
@@ -239,13 +239,23 @@ const dateList = (props = []) => props.flatMap((prop) => prop.value.split(",")
 
 const unescapeText = (value) => (value ?? "").replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1").trim();
 
+// DURATION (bijv. PT1H30M of P3D), de iCal-vorm in plaats van DTEND, in milliseconden; null als
+// die ontbreekt of onleesbaar is. Een dag telt als 24 uur.
+function durationMs(value) {
+  const m = /^\+?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(value ?? "");
+  if (!m || !m.slice(1).some(Boolean)) return null;
+  const [w, d, h, min, s] = m.slice(1).map((n) => Number(n ?? 0));
+  return (w * 7 + d) * DAY + ((h * 60 + min) * 60 + s) * 1000;
+}
+
 function toEvent(raw) {
   const start = dateOf(raw.DTSTART);
+  const duration = durationMs(raw.DURATION?.value);
   return {
     title: unescapeText(raw.SUMMARY?.value) || t("cal.untitled"),
     location: unescapeText(raw.LOCATION?.value),
     start: start?.ts ?? null,
-    end: dateOf(raw.DTEND)?.ts ?? null,
+    end: dateOf(raw.DTEND)?.ts ?? (start && duration !== null ? start.ts + duration : null),
     allDay: start?.allDay ?? false,
     RRULE: raw.RRULE?.value ?? null,
     zone: start?.allDay || raw.DTSTART?.value.endsWith("Z") ? "UTC" : raw.DTSTART?.zone

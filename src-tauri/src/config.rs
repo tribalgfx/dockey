@@ -232,14 +232,18 @@ impl Config {
     /// Schrijft eerst naar een tijdelijk bestand en zet dat dan op zijn plek:
     /// een stroomstoring of crash halverwege laat zo nooit een half bestand achter.
     pub fn save(&self) {
+        use std::io::Write;
         let dir = data_dir();
         let _ = fs::create_dir_all(&dir);
         let Ok(json) = serde_json::to_string_pretty(self) else { return };
         let tmp = dir.join("config.json.tmp");
-        if fs::write(&tmp, json).is_ok() {
-            if let Err(e) = fs::rename(&tmp, dir.join("config.json")) {
-                crate::util::log(&format!("instellingen opslaan mislukt: {e}"));
-            }
+        // Eerst echt naar schijf (sync_all): anders kan na een stroomstoring de
+        // nieuwe naam er al staan terwijl de inhoud nog leeg is.
+        let saved = fs::File::create(&tmp)
+            .and_then(|mut f| f.write_all(json.as_bytes()).and_then(|_| f.sync_all()))
+            .and_then(|_| fs::rename(&tmp, dir.join("config.json")));
+        if let Err(e) = saved {
+            crate::util::log(&format!("instellingen opslaan mislukt: {e}"));
         }
     }
 }

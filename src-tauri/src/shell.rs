@@ -2,7 +2,7 @@
 //! zoals activeren, minimaliseren en sluiten.
 
 use crate::config::{Config, Edge};
-use crate::util::{from_wide, take_co_string};
+use crate::util::{exe_path, from_wide, pid_of, take_co_string};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -15,9 +15,7 @@ use windows::Win32::Graphics::Gdi::{
     MONITOR_DEFAULTTONEAREST,
 };
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
-use windows::Win32::System::Threading::{
-    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-};
+use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::UI::Shell::{
     IShellItem, IShellItem2, SHCreateItemFromParsingName, ShellExecuteW, SIGDN_NORMALDISPLAY,
 };
@@ -97,12 +95,6 @@ fn window_title(h: HWND) -> String {
     String::from_utf16_lossy(&buf[..n.max(0) as usize])
 }
 
-fn pid_of(h: HWND) -> u32 {
-    let mut pid = 0u32;
-    unsafe { GetWindowThreadProcessId(h, Some(&mut pid)) };
-    pid
-}
-
 fn is_cloaked(h: HWND) -> bool {
     let mut cloaked = 0u32;
     unsafe {
@@ -156,25 +148,18 @@ fn is_app_window(h: HWND, own_pid: u32) -> bool {
 
 /// Bepaalt bij welke app een venster hoort. `None` als dat (nog) niet lukt.
 fn identify(h: HWND) -> Option<Meta> {
-    unsafe {
-        let mut pid = pid_of(h);
-        if class_name(h) == "ApplicationFrameWindow" {
-            // UWP-apps draaien in een gedeeld kadervenster; het echte proces
-            // zit achter het CoreWindow-kindvenster.
-            let child = FindWindowExW(Some(h), None, w!("Windows.UI.Core.CoreWindow"), PCWSTR::null()).ok()?;
-            if child.0.is_null() {
-                return None;
-            }
-            pid = pid_of(child);
+    let mut pid = pid_of(h);
+    if class_name(h) == "ApplicationFrameWindow" {
+        // UWP-apps draaien in een gedeeld kadervenster; het echte proces
+        // zit achter het CoreWindow-kindvenster.
+        let child = unsafe { FindWindowExW(Some(h), None, w!("Windows.UI.Core.CoreWindow"), PCWSTR::null()) }.ok()?;
+        if child.0.is_null() {
+            return None;
         }
+        pid = pid_of(child);
+    }
+    unsafe {
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
-
-        let mut path_buf = [0u16; 1024];
-        let mut path_len = path_buf.len() as u32;
-        let path = QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, PWSTR(path_buf.as_mut_ptr()), &mut path_len)
-            .ok()
-            .map(|_| String::from_utf16_lossy(&path_buf[..path_len as usize]));
-
         let mut id_buf = [0u16; 256];
         let mut id_len = id_buf.len() as u32;
         let rc = GetApplicationUserModelId(process, &mut id_len, Some(PWSTR(id_buf.as_mut_ptr())));
@@ -186,9 +171,9 @@ fn identify(h: HWND) -> Option<Meta> {
                 return Some(Meta { key: format!("aumid:{aumid}"), launch: format!("shell:AppsFolder\\{aumid}") });
             }
         }
-        let path = path?;
-        Some(Meta { key: path.to_lowercase(), launch: path })
     }
+    let path = exe_path(pid)?;
+    Some(Meta { key: path.to_lowercase(), launch: path })
 }
 
 /// Leesbare naam voor een groep (bijv. "Google Chrome" i.p.v. chrome.exe).

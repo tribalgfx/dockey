@@ -39,11 +39,14 @@ fn read_thumbnail(reference: &IRandomAccessStreamReference) -> windows::core::Re
 
 pub struct Watcher {
     last: Option<Media>,
+    /// Het opvragen is een aanroep naar een ander proces: één keer, en
+    /// opnieuw na een echte fout (bijv. als de mediadienst herstart).
+    manager: Option<Manager>,
 }
 
 impl Watcher {
     pub fn new() -> Self {
-        Self { last: None }
+        Self { last: None, manager: None }
     }
 
     /// Huidige sessie, of None als er niets speelt/gepauzeerd klaarstaat.
@@ -53,8 +56,21 @@ impl Watcher {
         current
     }
 
-    fn read(&self) -> windows::core::Result<Media> {
-        let session = session()?;
+    fn session(&mut self) -> windows::core::Result<Session> {
+        let manager = match self.manager.take() {
+            Some(m) => m,
+            None => Manager::RequestAsync()?.join()?,
+        };
+        let session = manager.GetCurrentSession();
+        // Speelt er niets, dan is er geen sessie maar ook geen foutcode: beheerder houden.
+        if !session.as_ref().is_err_and(|e| e.code().is_err()) {
+            self.manager = Some(manager);
+        }
+        session
+    }
+
+    fn read(&mut self) -> windows::core::Result<Media> {
+        let session = self.session()?;
         let props = session.TryGetMediaPropertiesAsync()?.join()?;
         let title = props.Title()?.to_string();
         let artist = props.Artist()?.to_string();

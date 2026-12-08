@@ -190,8 +190,9 @@ run. These files can only be downloaded with a GitHub account and are kept for
   of the bar menu (right-click the bar) and the tray icon's menu. There you see
   what's new and choose **Update now**: Dockey downloads the installer, checks
   it against the SHA-256 checksum GitHub lists for the release and against
-  the signature next to it (`Dockey-Setup-<version>.exe.sig`, made with a key
-  that isn't on GitHub), and runs it. If either check fails, nothing is
+  the signature next to it (`Dockey-Setup-<version>.exe.sig2`, made with a key
+  that isn't on GitHub, over the installer's name and checksum together), and
+  runs it. If either check fails, nothing is
   installed. A release without a valid signature isn't offered at all. The installer closes Dockey
   cleanly, replaces the program and starts Dockey again; your settings stay.
   Nothing is downloaded or installed without your click. Automatic checking
@@ -255,8 +256,11 @@ secret, so the signing happens locally:
 .\scripts\sign-installer.ps1 artifacts\Dockey-Setup-<version>.exe
 ```
 
-Upload the resulting `Dockey-Setup-<version>.exe.sig` to the release next to
-the installer. Losing the key means installed copies can no longer update by
+Upload the resulting `Dockey-Setup-<version>.exe.sig2` and
+`Dockey-Setup-<version>.exe.sig` to the release next to the installer. The
+`.sig2` signs the installer's name (and so its version) together with its
+checksum, so an old signed installer can't be published again as a newer
+version. Dockey 0.6.1 and older only know the `.sig`. Losing the key means installed copies can no longer update by
 themselves, so keep a backup in a safe place.
 
 ### Building it yourself (on Windows)
@@ -359,6 +363,7 @@ src-tauri/           Windows side (Rust, Tauri 2)
   src/tray.rs            the system tray in the bar
   update-key.pub         public key that update installers must be signed with
 scripts/             build-installer.ps1 (installer), sign-installer.ps1 (release signature)
+tests/               ical.test.mjs: tests for the iCal reader (node --test tests/ical.test.mjs)
 ```
 
 The code comments are in Dutch.

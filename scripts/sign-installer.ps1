@@ -20,7 +20,7 @@
 
 .EXAMPLE
   .\scripts\sign-installer.ps1 artifacts\Dockey-Setup-0.6.0.exe
-  Schrijft Dockey-Setup-0.6.0.exe.sig ernaast. Dat bestand gaat als extra bestand bij de release.
+  Schrijft Dockey-Setup-0.6.0.exe.sig2 en .sig ernaast. Beide gaan als extra bestand bij de release.
 #>
 param(
     [Parameter(Position = 0)][string]$Installer,
@@ -79,15 +79,28 @@ if ((ConvertTo-PublicKey $q.X $q.Y) -ne $expected) {
 }
 
 $path = (Resolve-Path $Installer).Path
+$name = Split-Path -Leaf $path
+# Dockey zoekt precies deze naam bij de release (de versie als x.y.z).
+$version = [regex]::Match($name, '^Dockey-Setup-(\d+\.\d+\.\d+)\.exe$').Groups[1].Value
+if (-not $version) { throw "De installer moet Dockey-Setup-<x.y.z>.exe heten, niet $name." }
 $bytes = [System.IO.File]::ReadAllBytes($path)
 $ec = [System.Security.Cryptography.ECDsa]::Create($params)
-$signature = $ec.SignData($bytes, $sha256)
-if ($signature.Length -ne 64 -or -not $ec.VerifyData($bytes, $signature, $sha256)) {
-    throw 'Ondertekenen is mislukt (controle klopt niet).'
-}
-Set-Content -Encoding ascii -NoNewline -Path "$path.sig" -Value ([Convert]::ToBase64String($signature))
 
-$name = Split-Path -Leaf $path
-$version = [regex]::Match($name, 'Dockey-Setup-(.+)\.exe$').Groups[1].Value
-Write-Host "Klaar: $path.sig"
-Write-Host "Bij de release zetten: gh release upload v$version `"$path.sig`""
+function Write-Signature($data, $file) {
+    $signature = $ec.SignData($data, $sha256)
+    if ($signature.Length -ne 64 -or -not $ec.VerifyData($data, $signature, $sha256)) {
+        throw 'Ondertekenen is mislukt (controle klopt niet).'
+    }
+    Set-Content -Encoding ascii -NoNewline -Path $file -Value ([Convert]::ToBase64String($signature))
+}
+
+# .sig2 (Dockey na 0.6.1): naam en SHA-256 samen, "Dockey-Setup-x.y.z.exe:<hex>". Zo past de
+# handtekening alleen bij deze versie en kan een oude installer niet als nieuwe release terugkomen.
+$hash = [System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
+$hex = -join ($hash | ForEach-Object { $_.ToString('x2') })
+Write-Signature ([System.Text.Encoding]::ASCII.GetBytes(('{0}:{1}' -f $name, $hex))) "$path.sig2"
+# .sig: alleen het bestand, voor Dockey 0.6.1 en ouder.
+Write-Signature $bytes "$path.sig"
+
+Write-Host "Klaar: $path.sig2 en $path.sig"
+Write-Host "Bij de release zetten: gh release upload v$version `"$path.sig2`" `"$path.sig`""

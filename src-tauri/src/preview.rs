@@ -12,6 +12,7 @@
 //! waarna wij het venster plaatsen, de thumbnails op hun plek zetten en het
 //! venster tonen zonder het te activeren.
 
+use crate::shell::hwnd;
 use std::collections::HashMap;
 use std::ffi::c_void;
 use windows::Win32::Foundation::{HWND, RECT};
@@ -32,8 +33,6 @@ struct Thumb {
 #[derive(Default)]
 pub struct Preview {
     pub visible: bool,
-    /// Groep waarvan het voorbeeld openstaat of net werd aangevraagd.
-    pub key: String,
     /// Midden van het icoon, in schermpixels.
     pub anchor: (i32, i32),
     /// Telt op bij elk openen en sluiten; een `ready` van een eerdere aanvraag
@@ -46,10 +45,6 @@ pub struct Preview {
 pub struct Slot {
     pub hwnd: isize,
     pub rect: RECT,
-}
-
-fn hwnd(raw: isize) -> HWND {
-    HWND(raw as *mut c_void)
 }
 
 impl Preview {

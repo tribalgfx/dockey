@@ -643,7 +643,6 @@ fn open_preview(
     let serial = {
         let mut p = state.preview.lock().unwrap();
         p.serial += 1;
-        p.key = key.clone();
         p.anchor = (origin.0 + (anchor_x * scale).round() as i32, origin.1 + (anchor_y * scale).round() as i32);
         let hwnds: Vec<isize> = windows.iter().map(|w| w.hwnd).collect();
         let ratios = p.sync(dest, &hwnds);

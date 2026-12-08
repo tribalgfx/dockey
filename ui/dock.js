@@ -1,4 +1,4 @@
-import { invoke, listen, emit, applyLook, setAcrylicSupport, setSystemLook, trackBackdrop } from './api.js';
+import { invoke, listen, emit, el, applyLook, setAcrylicSupport, setSystemLook, trackBackdrop } from './api.js';
 import { t, locale, setSystemLanguage, errorText } from './i18n.js';
 import { glyph, batteryGlyph } from './glyphs.js';
 import { renderTemplate, parseStatus, effectiveOrder, mergeOrder } from './widgets.js';
@@ -6,12 +6,6 @@ import { loadCalendar, upcoming, eventsOnDay, startOfDay, addDays, fmtTime, fmtW
 import { currentWeather } from './weather.js';
 
 const $ = (sel) => document.querySelector(sel);
-const el = (tag, cls, html) => {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  if (html != null) node.innerHTML = html;
-  return node;
-};
 
 const vertical = () => document.documentElement.dataset.orient === 'v';
 // monitor: het scherm van deze balk; mainDock: de balk op het primaire scherm
@@ -811,12 +805,15 @@ const update = (...names) => names.forEach((n) => widgets[n]?.update());
 // ------------------------------------------------------------- agenda's --
 
 let calendarKey = '';
+let calendarRun = 0; // alleen de laatst gestarte ronde mag de afspraken neerzetten
 
 async function refreshCalendars() {
+  const run = ++calendarRun;
   const cals = state.config.calendars ?? [];
   const results = await Promise.all(
     cals.map((cal) => loadCalendar(invoke, cal).then((events) => ({ events }), (err) => ({ err: `${cal.name}: ${errorText(err)}` }))),
   );
+  if (run !== calendarRun) return; // ingehaald, bijv. omdat er net een agenda bij kwam of weg ging
   state.events = results.flatMap((r) => r.events ?? []).sort((a, b) => a.start - b.start);
   state.calErrors = results.filter((r) => r.err).map((r) => r.err);
   shareAgenda();

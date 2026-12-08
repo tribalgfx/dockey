@@ -1,4 +1,4 @@
-import { invoke, listen, emit, applyLook, setAcrylicSupport, setSystemLook, trackBackdrop } from './api.js';
+import { invoke, listen, emit, el, applyLook, setAcrylicSupport, setSystemLook, trackBackdrop } from './api.js';
 import { t, locale, language, setSystemLanguage, errorText } from './i18n.js';
 import { glyph } from './glyphs.js';
 import { renderTemplate, parseStatus, newId } from './widgets.js';
@@ -6,12 +6,6 @@ import { describe, forecast, deg } from './weather.js';
 import { CAL_COLORS, icalUrl, loadCalendar, eventsOnDay, upcoming, startOfDay, addDays, fmtTime, fmtWhen } from './agenda.js';
 
 const panel = document.getElementById('panel');
-const el = (tag, cls, html) => {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  if (html != null) node.innerHTML = html;
-  return node;
-};
 
 const initial = await invoke('get_initial');
 let config = initial.config;
@@ -1094,7 +1088,8 @@ async function renderWeather() {
   daily.time.forEach((iso, i) => {
     const day = describe(daily.weather_code[i], true);
     const rain = daily.precipitation_probability_max[i];
-    const label = i === 0 ? t('day.today') : i === 1 ? t('day.tomorrow') : new Date(iso).toLocaleDateString(locale(), { weekday: 'long' });
+    // Middag op die dag: alleen "2026-12-10" leest JavaScript als middernacht UTC, ten westen daarvan de dag ervoor.
+    const label = i === 0 ? t('day.today') : i === 1 ? t('day.tomorrow') : new Date(`${iso}T12:00`).toLocaleDateString(locale(), { weekday: 'long' });
     const row = el('div', 'wx-day', `<span class="d"></span><span class="e">${day.emoji}</span><span class="r">${rain >= 20 ? `💧 ${rain}%` : ''}</span><span class="t">${deg(daily.temperature_2m_max[i])} <span>/ ${deg(daily.temperature_2m_min[i])}</span></span>`);
     row.querySelector('.d').textContent = label;
     row.title = day.text;

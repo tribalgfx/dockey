@@ -6,7 +6,6 @@ use windows::Win32::Foundation::FILETIME;
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
 use windows::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIfTable2, MIB_IF_TABLE2};
-use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
@@ -43,7 +42,10 @@ fn cpu_times() -> Option<(u64, u64)> {
     Some((ft(idle), ft(kernel) + ft(user)))
 }
 
-/// Totaal ontvangen/verzonden bytes over alle echte (hardware) adapters.
+/// Totaal ontvangen/verzonden bytes over alle echte (hardware) adapters. Ook
+/// adapters zonder verbinding tellen mee: hun tellers staan dan stil. Telden
+/// we alleen verbonden adapters, dan kwam bij het terugkomen van wifi alles
+/// wat die adapter sinds het opstarten telde in één meting binnen.
 fn net_totals() -> Option<(u64, u64)> {
     unsafe {
         let mut table: *mut MIB_IF_TABLE2 = std::ptr::null_mut();
@@ -55,7 +57,7 @@ fn net_totals() -> Option<(u64, u64)> {
         for row in rows {
             // Bit 0 = HardwareInterface, bit 1 = FilterInterface.
             let flags = row.InterfaceAndOperStatusFlags._bitfield;
-            if flags & 0b01 != 0 && flags & 0b10 == 0 && row.OperStatus == IfOperStatusUp {
+            if flags & 0b01 != 0 && flags & 0b10 == 0 {
                 rx += row.InOctets;
                 tx += row.OutOctets;
             }
