@@ -24,20 +24,51 @@ async function openPopup(id, kind, node) {
 // ---------------------------------------------------------------- kaarten --
 
 const builders = {
-  // Albumhoes, titel en artiest, met de afspeelknoppen eronder.
+  // Een speler: albumhoes (klik: de speler naar voren), titel en artiest, een
+  // voortgangsbalk om te spoelen, en shuffle, vorige, afspelen, volgende en
+  // herhalen. Shuffle, herhalen en spoelen alleen als de speler het kan.
   media() {
-    const node = el('div', 'card n-media', `<img class="art" alt="" draggable="false"><div class="info"><span class="title"></span><span class="sub"></span></div>
-      <div class="ctl"><button data-cmd="prev" title="${t('media.prev')}">${glyph.prev}</button><button data-cmd="toggle" class="play"></button><button data-cmd="next" title="${t('media.next')}">${glyph.next}</button></div>`);
-    const [art, title, artist, toggle] = ['.art', '.title', '.sub', '.play'].map((s) => node.querySelector(s));
-    node.querySelector('.ctl').addEventListener('click', (e) => {
+    const node = el('div', 'card n-media', `<button class="art-btn" title="${t('media.open')}"><img class="art" alt="" draggable="false"></button>
+      <div class="info"><span class="title"></span><span class="sub"></span></div>
+      <div class="time"><span class="at"></span><input class="seek" type="range" min="0" step="1" aria-label="${t('media.seek')}"><span class="end"></span></div>
+      <div class="ctl"><button data-cmd="shuffle" class="mode" title="${t('media.shuffle')}">${glyph.shuffle}</button><button data-cmd="prev" title="${t('media.prev')}">${glyph.prev}</button><button data-cmd="toggle" class="play"></button><button data-cmd="next" title="${t('media.next')}">${glyph.next}</button><button data-cmd="repeat" class="mode" title="${t('media.repeat')}"></button></div>`);
+    const q = (s) => node.querySelector(s);
+    const [art, title, artist, time, at, seek, end, toggle, shuffle, repeat] =
+      ['.art', '.title', '.sub', '.time', '.at', '.seek', '.end', '.play', '[data-cmd="shuffle"]', '[data-cmd="repeat"]'].map(q);
+    const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    // De speler meldt de positie af en toe; tussendoor tellen we zelf door.
+    const position = (m) => Math.min(m.duration, m.position + (m.playing ? Math.max(0, Date.now() - m.at) / 1000 : 0));
+    let dragging = false;
+    const showTime = () => {
+      const m = state.media;
+      if (!m?.duration || node.hidden) return;
+      const p = dragging ? Number(seek.value) : position(m);
+      if (!dragging) seek.value = p;
+      seek.style.setProperty('--fill', `${(p / m.duration) * 100}%`);
+      at.textContent = mmss(p);
+    };
+    seek.addEventListener('input', () => {
+      dragging = true;
+      showTime();
+    });
+    seek.addEventListener('change', () => {
+      dragging = false;
+      const p = Number(seek.value);
+      Object.assign(state.media, { position: p, at: Date.now() }); // meteen tonen; de echte stand volgt
+      invoke('media_cmd', { cmd: 'seek', position: p });
+      showTime();
+    });
+    q('.art-btn').addEventListener('click', () => invoke('media_show'));
+    q('.ctl').addEventListener('click', (e) => {
       const cmd = e.target.closest('button')?.dataset.cmd;
       if (!cmd) return;
       invoke('media_cmd', { cmd });
       if (cmd === 'toggle' && state.media) {
-        state.media.playing = !state.media.playing; // meteen tonen; de echte stand volgt
+        Object.assign(state.media, { position: position(state.media), at: Date.now(), playing: !state.media.playing });
         update('media');
       }
     });
+    timers.push(setInterval(showTime, 500));
     return {
       root: node,
       update() {
@@ -50,6 +81,16 @@ const builders = {
         if (m.art && art.src !== m.art) art.src = m.art;
         toggle.innerHTML = m.playing ? glyph.pause : glyph.play;
         toggle.title = m.playing ? t('media.pause') : t('media.play');
+        time.hidden = !m.duration;
+        seek.max = Math.round(m.duration || 0);
+        seek.disabled = !m.seek;
+        end.textContent = mmss(m.duration || 0);
+        shuffle.hidden = m.shuffle == null;
+        shuffle.classList.toggle('on', Boolean(m.shuffle));
+        repeat.hidden = m.repeat == null;
+        repeat.classList.toggle('on', Boolean(m.repeat) && m.repeat !== 'none');
+        repeat.innerHTML = m.repeat === 'track' ? glyph.repeatOne : glyph.repeat;
+        showTime();
       },
     };
   },

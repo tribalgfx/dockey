@@ -458,8 +458,25 @@ fn send_keys(name: String) {
 }
 
 #[tauri::command(async)]
-fn media_cmd(cmd: String) {
-    let _ = media::command(&cmd);
+fn media_cmd(cmd: String, position: Option<f64>) {
+    let _ = media::command(&cmd, position);
+}
+
+/// Haalt de speler van de huidige mediasessie naar voren, of start hem.
+#[tauri::command(async)]
+fn media_show(state: State<AppState>) {
+    let Some(app) = state.media.lock().unwrap().as_ref().map(|m| m.app.to_lowercase()) else { return };
+    if app.is_empty() {
+        return;
+    }
+    // Een gewone app meldt zijn exe ("spotify.exe"), een Store-app zijn AppUserModelID.
+    let group = state.shell.lock().unwrap().groups.iter().find(|g| g.key == format!("aumid:{app}") || g.key.ends_with(&format!("\\{app}"))).cloned();
+    match group {
+        Some(g) if !g.windows.is_empty() => shell::focus(g.windows[0].hwnd),
+        Some(g) if !g.launch.is_empty() => shell::open(&g.launch),
+        _ if app.contains('!') => shell::open(&format!("shell:AppsFolder\\{app}")),
+        _ => {}
+    }
 }
 
 #[tauri::command(async)]
@@ -1198,6 +1215,7 @@ fn main() {
             tray_rect,
             send_keys,
             media_cmd,
+            media_show,
             set_volume,
             set_mute,
             quit,

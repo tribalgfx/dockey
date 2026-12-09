@@ -124,6 +124,7 @@ function create() {
   const stats = { cpu: 18, ram: 61, ramUsedGb: 9.8, ramTotalGb: 16, battery: 82, charging: true, down: 2.4e6, up: 2.1e5, volume: 0.46, muted: false };
   const media = {
     title: 'Nachtrit', artist: 'De Voorbeeldband', playing: true,
+    position: 74, duration: 213, at: Date.now(), seek: true, shuffle: false, repeat: 'none', app: 'Spotify.exe',
     art: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a5c"/><stop offset="1" stop-color="#6a3de8"/></linearGradient></defs><rect width="64" height="64" fill="url(#g)"/><circle cx="44" cy="22" r="9" fill="#fff" fill-opacity=".85"/><path d="M0 64 22 34l14 16 10-10 18 24z" fill="#1c1440" fill-opacity=".55"/></svg>')}`,
   };
   // Nagebootste systeemvakpictogrammen.
@@ -322,11 +323,17 @@ function create() {
       }
       return JSON.stringify({ temperatuur: 18.64, status: 'ok' });
     },
-    media_cmd: ({ cmd }) => {
-      if (cmd === 'toggle') media.playing = !media.playing;
-      else Object.assign(media, cmd === 'next' ? { title: 'Ochtendgloren', artist: 'Het Voorbeeldkwartet' } : { title: 'Nachtrit', artist: 'De Voorbeeldband' });
+    media_cmd: ({ cmd, position }) => {
+      // De positie op dit moment, zoals de speler hem zou melden.
+      const now = { position: Math.min(media.duration, media.position + (media.playing ? (Date.now() - media.at) / 1000 : 0)), at: Date.now() };
+      if (cmd === 'toggle') Object.assign(media, now, { playing: !media.playing });
+      else if (cmd === 'seek') Object.assign(media, { position, at: Date.now() });
+      else if (cmd === 'shuffle') Object.assign(media, now, { shuffle: !media.shuffle });
+      else if (cmd === 'repeat') Object.assign(media, now, { repeat: { none: 'list', list: 'track', track: 'none' }[media.repeat] });
+      else Object.assign(media, { position: 0, at: Date.now() }, cmd === 'next' ? { title: 'Ochtendgloren', artist: 'Het Voorbeeldkwartet' } : { title: 'Nachtrit', artist: 'De Voorbeeldband' });
       bus.emit('media', { ...media });
     },
+    media_show: () => console.log('[mock] speler naar voren'),
     set_volume: ({ level }) => void (stats.volume = level),
     set_mute: ({ muted }) => void (stats.muted = muted),
     quit: () => console.log('[mock] afsluiten'),

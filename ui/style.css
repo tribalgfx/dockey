@@ -1107,14 +1107,32 @@ html[data-open] #notch { animation: notch-open .22s var(--ease); }
 #notch .sub { color: var(--ink-2); font-size: .86em; }
 #notch .temp { font-family: var(--display); font-size: 1.9em; font-weight: 600; line-height: 1.1; }
 
-#notch .n-media { display: grid; grid-template-columns: 64px 180px; column-gap: 12px; align-content: center; }
-#notch .n-media .art { grid-row: span 2; width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
+#notch .n-media { display: grid; grid-template-columns: 84px 230px; column-gap: 14px; align-content: center; }
+#notch .n-media .art-btn { grid-row: 1 / 4; align-self: center; width: 84px; height: 84px; padding: 0; border-radius: 12px; overflow: hidden; }
+#notch .n-media .art-btn:hover .art { opacity: .85; }
+#notch .n-media .art { display: block; width: 100%; height: 100%; object-fit: cover; }
 #notch .n-media .info { display: flex; flex-direction: column; min-width: 0; }
 #notch .n-media .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #notch .n-media .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#notch .n-media .ctl { display: flex; gap: 6px; margin-top: 4px; }
+#notch .n-media .time { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--ink-2); font-size: .74em; font-variant-numeric: tabular-nums; }
+#notch .n-media .time[hidden] { display: none; }
+#notch .n-media .seek {
+  flex: 1; height: 14px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer;
+}
+#notch .n-media .seek::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ink) var(--fill, 0%), var(--hover) var(--fill, 0%));
+}
+#notch .n-media .seek::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 10px; height: 10px; margin-top: -3px; border-radius: 50%; background: var(--ink); opacity: 0; transition: opacity .12s;
+}
+#notch .n-media .seek:is(:hover, :focus-visible)::-webkit-slider-thumb { opacity: 1; }
+#notch .n-media .seek:disabled { cursor: default; }
+#notch .n-media .ctl { display: flex; justify-content: center; gap: 6px; margin-top: 2px; }
 #notch .n-media .ctl button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; }
+#notch .n-media .ctl button[hidden] { display: none; }
 #notch .n-media .ctl button:hover { background: var(--hover); }
+#notch .n-media .ctl .mode { color: var(--ink-2); }
+#notch .n-media .ctl .mode.on { color: var(--accent); }
 #notch .n-media .ctl .play { background: var(--ink); color: var(--bg-solid); }
 #notch .n-media .ctl .play:hover { background: var(--ink); opacity: .85; }
 #notch .n-media svg { width: 14px; height: 14px; }
