@@ -4,7 +4,7 @@
 // URL-parameters: ?lang=en&theme=wit&style=fluent&light=1&accent=%23e81123&size=l&layout=bar&max=1&popup=settings|calendar|menu|dock-menu
 //                 &page=look|place|widgets|custom|calendars|windows|general (onderdeel van de instellingen)
 //                 &geenvoorbeelden (venstervoorbeelden uit)
-//                 &notch (notch aan; open notch.html om hem te bekijken)
+//                 &notch (notch aan; open notch.html om hem te bekijken) &notchtheme=wit|bar|…
 
 function create() {
   const params = new URLSearchParams(location.search);
@@ -68,6 +68,8 @@ function create() {
     widgetOrder: [],
     notch: params.has('notch'),
     notchWidgets: ['media', 'agenda', 'weather', 'custom:st'],
+    notchTheme: params.get('notchtheme') ?? 'notch',
+    notchTransparency: 0,
     trayPinned: params.has('tray') ? ['onedrive', 'discord'] : [],
     calendars: params.has('agenda')
       ? [

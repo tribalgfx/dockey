@@ -52,7 +52,9 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
   elke vorm (zet je aan bij Instellingen → Widgets). Het blijft een smal lipje
   tot de muis er komt en klapt dan uit met grote kaarten: mediabediening met
   albumhoes, de komende week van je agenda, het weer en je eigen widgets. Je
-  kiest welke widgets in de notch staan; die gaan dan uit de balk.
+  kiest welke widgets in de notch staan; die gaan dan uit de balk. De notch
+  heeft een eigen kleur en transparantie: zwart, zoals de balk, of een van de
+  kleuren.
 - **Taal**: Nederlands of Engels, net als de weergavetaal van Windows. Een
   andere taal kies je in Instellingen → Algemeen → Taal; die geldt meteen.
 - **Bijwerken**: Dockey meldt zelf als er een nieuwe versie is en werkt na een

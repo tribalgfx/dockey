@@ -52,7 +52,8 @@ sight.
   the bar in any shape. It stays a thin lip until the mouse reaches it, then
   opens with large cards: media controls with album art, the coming week of
   your calendar, the weather and your own widgets. You choose which widgets go
-  in the notch (Settings → Widgets); those then leave the bar.
+  in the notch (Settings → Widgets); those then leave the bar. The notch has
+  its own colour and transparency: black, like the bar, or any of the colours.
 - **Language**: English or Dutch, following the Windows display language. To
   pick another language, go to Settings → General → Language; it applies
   right away.

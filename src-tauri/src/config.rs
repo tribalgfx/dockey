@@ -121,6 +121,10 @@ pub struct Config {
     pub notch: bool,
     /// Widgets in de notch (sleutels als bij `widget_order`); die staan dan niet in de balk.
     pub notch_widgets: Vec<String>,
+    /// Kleur van de notch: "notch" (zwart), "bar" (zoals de balk) of een thema als bij `theme`.
+    pub notch_theme: String,
+    /// Transparantie van de notch in procent, als bij `transparency`.
+    pub notch_transparency: u32,
     pub calendars: Vec<Calendar>,
     /// Systeemvakpictogrammen die in de balk staan; de rest zit achter ^.
     pub tray_pinned: Vec<String>,
@@ -154,6 +158,8 @@ impl Default for Config {
             widget_order: Vec::new(),
             notch: false,
             notch_widgets: vec!["media".into(), "agenda".into()],
+            notch_theme: "notch".into(),
+            notch_transparency: 0,
             calendars: Vec::new(),
             tray_pinned: Vec::new(),
             weather: Weather::default(),

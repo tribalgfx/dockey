@@ -543,6 +543,7 @@ function scopeLookRules() {
 /** Zet een element op thema `theme` en stijl `style`; grootte, licht/donker en
  *  vervaging zoals de rest van het paneel. */
 function setLook(node, theme, style) {
+  scopeLookRules();
   const root = document.documentElement;
   node.dataset.look = '';
   node.dataset.theme = theme;
@@ -581,7 +582,6 @@ function lookPreview() {
 }
 
 function lookPage() {
-  scopeLookRules();
   const preview = lookPreview();
   // Aanwijzen (muis of toetsenbord) toont een keuze alvast in het voorbeeld.
   const hover = (button, show) => {
@@ -698,14 +698,29 @@ function widgetsPage() {
       checkItem(label, on, (c) => (c.notchWidgets = on ? c.notchWidgets.filter((k) => k !== key) : [...(c.notchWidgets ?? []), key])),
     );
   }
+  const notchHint = el('div', 'order-hint', '<span></span>');
+  notchHint.firstChild.textContent = t('notch.widgetsHint');
+
+  // Kleur van de notch: zwart ("notch"), die van de balk, of een eigen thema.
+  const notchTheme = config.notchTheme || 'notch';
+  const notchSwatches = el('div', 'swatches');
+  for (const value of ['notch', 'bar', ...THEMES]) {
+    const b = el('button', `swatch${notchTheme === value ? ' on' : ''}`, '<i><span class="chip"><em></em></span></i>');
+    setLook(b.querySelector('.chip'), value === 'bar' ? config.theme : value, config.style || 'dockey');
+    b.append(value === 'notch' || value === 'bar' ? t(`notchTheme.${value}`) : t(`theme.${value}`));
+    b.addEventListener('click', () => save((c) => (c.notchTheme = value)));
+    notchSwatches.append(b);
+  }
+
   const notch = group(
     t('group.notch'),
     field(t('notch.label'), toggle(() => config.notch, (c, v) => (c.notch = v)), t('notch.hint')),
     idle(notchChecks, !config.notch),
+    idle(notchHint, !config.notch),
+    idle(field(t('notch.theme'), notchSwatches, undefined, true), !config.notch),
+    // "Zoals de balk" neemt ook de transparantie van de balk over.
+    idle(field(t('transparency.label'), slider('notchTransparency', 0, 80, 5)), !config.notch || notchTheme === 'bar'),
   );
-  const notchHint = el('div', 'order-hint', '<span></span>');
-  notchHint.firstChild.textContent = t('notch.widgetsHint');
-  notch.append(idle(notchHint, !config.notch));
 
   const place = el('form', 'place', '<input type="text" spellcheck="false"><button class="btn"></button>');
   const input = place.querySelector('input');

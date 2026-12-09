@@ -1074,26 +1074,37 @@ html[data-acrylic][data-style] #panel, html[data-acrylic]:is([data-style="cupert
 html[data-acrylic]:is([data-style="cupertino"], [data-style="adwaita"]) #preview { border-radius: 8px; }
 
 /* -------------------------------------------------------------- notch -- */
-/* Zwart, zoals een echte notch, in elk thema. Het venster is precies zo groot
-   als #notch (zie notch.js); dicht is het een lipje van 180×6 (NOTCH_LIP in
-   main.rs). */
-body.notch-page { color: #f5f5f7; --n-sub: rgba(255, 255, 255, .55); --n-card: rgba(255, 255, 255, .07); --n-hover: rgba(255, 255, 255, .13); }
+/* In het thema van de notch (Instellingen → Widgets → Notch; notch.js zet
+   data-theme); "notch" is zwart, zoals een echte notch. Het venster is precies
+   zo groot als #notch; dicht is het een lipje van 180×6 (NOTCH_LIP in
+   main.rs). Bij glas: hoeken van 8 px, zoals de vervaging van Windows. */
+html[data-theme="notch"] {
+  --bg: #000; --bg-solid: #000; --border: transparent; --ink: #f5f5f7; --ink-2: rgba(255, 255, 255, .55);
+  --card: rgba(255, 255, 255, .07); --hover: rgba(255, 255, 255, .13);
+}
+body.notch-page { color: var(--ink); --n-radius: 22px; }
+html[data-acrylic] body.notch-page { --n-radius: 8px; }
 #notch {
-  position: fixed; top: 0; left: 0; width: max-content;
+  position: fixed; top: 0; left: 0; width: max-content; isolation: isolate;
   display: flex; align-items: stretch; gap: 8px; padding: 6px 14px 14px;
-  background: #000; border-radius: 0 0 22px 22px;
+  border: 1px solid var(--border); border-top: 0; border-radius: 0 0 var(--n-radius) var(--n-radius);
+}
+/* Achtergrond in een eigen laag, voor de transparantie (zie #dock::before). */
+#notch::before, html:not([data-open]) body.notch-page::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: var(--bg); opacity: var(--bg-opacity, 1);
 }
 html:not([data-open]) #notch { visibility: hidden; }
-html:not([data-open]) body.notch-page::before { content: ""; position: fixed; inset: 0; background: #000; border-radius: 0 0 6px 6px; }
+html:not([data-open]) body.notch-page::before { position: fixed; border-radius: 0 0 6px 6px; }
 html[data-open] #notch { animation: notch-open .22s var(--ease); }
-@keyframes notch-open { from { clip-path: inset(0 0 100% 0 round 0 0 22px 22px); } to { clip-path: inset(0 0 0 0 round 0 0 22px 22px); } }
+@keyframes notch-open { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -1px 0); } }
 
 #notch .card {
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  min-height: 84px; padding: 10px 12px; border-radius: 16px; background: var(--n-card); text-align: left;
+  min-height: 84px; padding: 10px 12px; border-radius: 16px; background: var(--card); text-align: left;
 }
-#notch button.card:hover { background: var(--n-hover); }
-#notch .sub { color: var(--n-sub); font-size: .86em; }
+#notch button.card:hover { background: var(--hover); }
+#notch .sub { color: var(--ink-2); font-size: .86em; }
 #notch .temp { font-family: var(--display); font-size: 1.9em; font-weight: 600; line-height: 1.1; }
 
 #notch .n-media { display: grid; grid-template-columns: 64px 180px; column-gap: 12px; align-content: center; }
@@ -1103,24 +1114,24 @@ html[data-open] #notch { animation: notch-open .22s var(--ease); }
 #notch .n-media .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #notch .n-media .ctl { display: flex; gap: 6px; margin-top: 4px; }
 #notch .n-media .ctl button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; }
-#notch .n-media .ctl button:hover { background: var(--n-hover); }
-#notch .n-media .ctl .play { background: #f5f5f7; color: #000; }
-#notch .n-media .ctl .play:hover { background: #fff; }
+#notch .n-media .ctl button:hover { background: var(--hover); }
+#notch .n-media .ctl .play { background: var(--ink); color: var(--bg-solid); }
+#notch .n-media .ctl .play:hover { background: var(--ink); opacity: .85; }
 #notch .n-media svg { width: 14px; height: 14px; }
 
 #notch .n-agenda { width: 270px; justify-content: flex-start; }
 #notch .n-agenda .head { font-weight: 600; }
 #notch .n-agenda .week { display: flex; justify-content: space-between; margin: 6px 0 4px; }
 #notch .n-agenda .day { display: flex; flex-direction: column; align-items: center; width: 32px; padding: 3px 0; border-radius: 9px; }
-#notch .n-agenda .day small { color: var(--n-sub); font-size: .72em; text-transform: lowercase; }
+#notch .n-agenda .day small { color: var(--ink-2); font-size: .72em; text-transform: lowercase; }
 #notch .n-agenda .day i { width: 4px; height: 4px; margin-top: 2px; border-radius: 50%; }
-#notch .n-agenda .day.today { background: var(--accent); }
+#notch .n-agenda .day.today { background: var(--accent); color: var(--bg-solid); }
 #notch .n-agenda .day.today small { color: inherit; }
 #notch .n-agenda .event { display: flex; align-items: center; gap: 6px; font-size: .86em; white-space: nowrap; }
 #notch .n-agenda .event i { flex: none; width: 6px; height: 6px; border-radius: 50%; }
-#notch .n-agenda .event .when { color: var(--n-sub); }
+#notch .n-agenda .event .when { color: var(--ink-2); }
 #notch .n-agenda .event .what { overflow: hidden; text-overflow: ellipsis; }
-#notch .n-agenda .none { color: var(--n-sub); font-size: .86em; }
+#notch .n-agenda .none { color: var(--ink-2); font-size: .86em; }
 
 #notch .n-weather { width: 150px; }
 #notch .n-weather .emoji { font-size: 1.6em; line-height: 1; }

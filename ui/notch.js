@@ -3,7 +3,7 @@
 // backend het venster op die maat (open_notch). Dichtklappen doet de backend
 // als de muis weg is. Welke widgets erin staan, kies je bij Instellingen →
 // Widgets; die staan dan niet in de balk.
-import { invoke, listen, emit, el, applyLook, setSystemLook, isMock } from './api.js';
+import { invoke, listen, emit, el, applyLook, setAcrylicSupport, setSystemLook, isMock } from './api.js';
 import { t, locale, setSystemLanguage, errorText } from './i18n.js';
 import { glyph } from './glyphs.js';
 import { renderTemplate, parseStatus, effectiveOrder, inNotch } from './widgets.js';
@@ -206,10 +206,31 @@ function build() {
   update(...Object.keys(cards));
 }
 
+/** Het eigen thema van de notch, of dat van de balk ("bar"). */
+function notchLook(config) {
+  const bar = config.notchTheme === 'bar';
+  return { ...config, theme: bar ? config.theme : config.notchTheme || 'notch', transparency: bar ? config.transparency : config.notchTransparency };
+}
+
+/** Bij glas: vervaging achter het hele venster (dat is precies de notch). Een
+ *  stuk boven het scherm uit, zodat Windows alleen de onderhoeken rond maakt. */
+let backdropKey = '';
+function syncBackdrop() {
+  if (isMock) return;
+  const radius = root.hasAttribute('data-open') ? 8 : 0;
+  const rect = root.hasAttribute('data-acrylic') ? { x: 0, y: -radius, width: innerWidth, height: innerHeight + radius } : null;
+  const key = JSON.stringify([rect, radius]);
+  if (key === backdropKey) return;
+  backdropKey = key;
+  invoke('set_backdrop', { rect, radius }).catch(() => {});
+}
+addEventListener('resize', syncBackdrop);
+
 let builtFor = '';
 function setConfig(config) {
   state.config = config;
-  applyLook(config); // taal
+  applyLook(notchLook(config));
+  syncBackdrop();
   const key = JSON.stringify([config.notch, config.notchWidgets, config.widgetOrder, config.customWidgets, config.weather, config.language]);
   if (key !== builtFor) {
     builtFor = key;
@@ -239,6 +260,7 @@ await Promise.all([
 ]);
 
 const initial = await invoke('get_initial');
+setAcrylicSupport(initial.acrylic);
 setSystemLook(initial.look);
 setSystemLanguage(initial.systemLanguage);
 state.media = initial.media;

@@ -46,6 +46,9 @@ const nl = {
   'notch.hint': 'Een zwart paneel midden bovenaan het scherm, verborgen tot de muis er komt.',
   'notch.widgets': 'In de notch',
   'notch.widgetsHint': 'Deze widgets staan dan in de notch in plaats van in de balk.',
+  'notch.theme': 'Kleur van de notch',
+  'notchTheme.notch': 'Notch',
+  'notchTheme.bar': 'Balk',
   'custom.noConnection': 'Geen verbinding',
   'custom.widget': 'Widget',
 
@@ -307,6 +310,9 @@ const en = {
   'notch.hint': 'A black panel at the top centre of the screen, hidden until the mouse gets there.',
   'notch.widgets': 'In the notch',
   'notch.widgetsHint': 'These widgets then appear in the notch instead of the bar.',
+  'notch.theme': 'Notch colour',
+  'notchTheme.notch': 'Notch',
+  'notchTheme.bar': 'Bar',
   'custom.noConnection': 'No connection',
   'custom.widget': 'Widget',
 

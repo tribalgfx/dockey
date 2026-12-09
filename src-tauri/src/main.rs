@@ -785,6 +785,7 @@ fn layout_notch(app: &AppHandle, cfg: &Config) {
     let left = monitor.position().x + (monitor.size().width as i32 - w) / 2;
     shell::place(hwnd, left, monitor.position().y, w, h);
     shell::set_shown(hwnd, cfg.notch && !fullscreen);
+    backdrop::apply(app, NOTCH); // de vervaging verhuist mee
 }
 
 fn request_notch_layout(app: &AppHandle) {
