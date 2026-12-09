@@ -223,6 +223,7 @@ const size = () => ({ width: Math.ceil(panel.offsetWidth), height: Math.ceil(pan
 root.addEventListener('mouseenter', () => !root.hasAttribute('data-open') && invoke('open_notch', size()));
 // Verandert de inhoud terwijl hij open is (er gaat muziek spelen), dan de maat mee.
 new ResizeObserver(() => root.hasAttribute('data-open') && invoke('open_notch', size())).observe(panel);
+document.addEventListener('contextmenu', (e) => e.preventDefault()); // geen menu van de webweergave
 
 await Promise.all([
   listen('notch', (open) => root.toggleAttribute('data-open', open)),
