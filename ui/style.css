@@ -296,7 +296,6 @@ img { -webkit-user-drag: none; user-select: none; }
 }
 html[data-layout="bar"] { --margin: 0px; }
 html[data-layout="bar"] #dock { width: 100%; border-radius: 0; border-width: 1px 0 0; box-shadow: none; padding: 0 8px; }
-html[data-layout="bar"][data-pos="top"] #dock { border-width: 0 0 1px; box-shadow: none; }
 html[data-layout="bar"] #sep { visibility: hidden; margin-left: auto; }
 
 /* Paneel (zoals KDE Plasma): zwevend over de volle breedte, met een marge rondom
@@ -307,20 +306,19 @@ html[data-layout="panel"] #sep { visibility: hidden; margin-left: auto; }
 
 /* Een venster staat tegen de balk aan: de dock schuift uit tot de volle
    breedte én hoogte van zijn strook en wordt ondoorzichtig, zodat er geen
-   bureaubladachtergrond meer rond de balk te zien is. De apps blijven links
-   en de widgets schuiven mee naar rechts. */
+   bureaubladachtergrond meer rond de balk te zien is. De inhoud blijft waar
+   hij stond: als Dock in het midden, als Paneel of Balk apps links en
+   widgets rechts (dat doen hun eigen regels). */
 html[data-max] #strip { padding: 0; }
 html[data-max] #dock {
-  min-width: 100%; height: 100%; padding: 0 8px;
+  min-width: 100%; height: 100%; padding: 0 8px; justify-content: center;
   border-radius: 0; border-width: 1px 0 0; box-shadow: none;
 }
 /* Tegen een gemaximaliseerd venster altijd dekkend: daar hoort geen bureaublad door te schijnen. */
 html[data-max] #dock::before { background: var(--bg-max, var(--bg)); opacity: 1; }
-html[data-max][data-pos="top"] #dock { border-width: 0 0 1px; }
 html[data-max][data-orient="v"] #strip { padding: 0; }
 html[data-max][data-orient="v"] #dock { min-width: 0; width: 100%; min-height: 100%; height: auto; padding: 8px 0; border-width: 0 1px 0 0; }
 html[data-max][data-pos="right"] #dock { border-width: 0 0 0 1px; }
-html[data-max] #sep { visibility: hidden; margin-left: auto; }
 
 #apps { display: flex; align-items: center; gap: 3px; min-width: 0; overflow: hidden; }
 /* Scheidingslijn die naar de uiteinden vervaagt. */
@@ -338,7 +336,6 @@ html[data-layout="bar"] .tile, html[data-layout="panel"] .tile, html[data-max] .
 .tile img, .tile .letter { width: var(--icon); height: var(--icon); transition: transform .22s var(--spring); }
 .tile:hover img, .tile:hover .letter { transform: translateY(-2px) scale(1.08); }
 .tile:active img, .tile:active .letter { transform: scale(.9); transition-duration: .08s; }
-html[data-pos="top"] .tile:hover img, html[data-pos="top"] .tile:hover .letter { transform: translateY(2px) scale(1.08); }
 .tile .letter {
   display: grid; place-items: center; border-radius: 30%;
   background: var(--pressed); font-weight: 600; font-size: calc(var(--icon) * .46); text-transform: uppercase;
@@ -359,7 +356,6 @@ html[data-pos="top"] .tile:hover img, html[data-pos="top"] .tile:hover .letter {
   background: var(--ind-c, var(--ink-2)); opacity: .85; box-shadow: var(--ind-shadow, none);
   transition: width .26s var(--spring), height .26s var(--spring), background-color .2s, box-shadow .2s, opacity .2s;
 }
-html[data-pos="top"] .tile::after { bottom: auto; top: var(--ind-gap, 1px); }
 .tile.active::after { background: var(--ind-ca, var(--accent)); opacity: 1; }
 .tile.active { background: var(--hover); }
 /* Een app vraagt aandacht: een paar keer oranje pulseren, daarna oranje
@@ -372,7 +368,6 @@ html[data-pos="top"] .tile::after { bottom: auto; top: var(--ind-gap, 1px); }
   position: absolute; left: 20%; right: 20%; bottom: 6px; height: 3px; border-radius: 2px; overflow: hidden;
   background: color-mix(in srgb, var(--ink) 20%, transparent); pointer-events: none;
 }
-html[data-pos="top"] .tile .progress { bottom: auto; top: 6px; }
 .tile .progress i { display: block; height: 100%; width: 0; border-radius: inherit; background: #3fb950; transition: width .3s ease-out; }
 .tile .progress[data-state="paused"] i { background: #e3b341; }
 .tile .progress[data-state="error"] i { background: #f85149; }
@@ -426,7 +421,7 @@ html[data-pos="right"] .tile:hover img, html[data-pos="right"] .tile:hover .lett
 html[data-layout="bar"][data-orient="v"] #dock { width: 100%; height: 100%; border-width: 0 1px 0 0; padding: 8px 0; box-shadow: none; }
 html[data-layout="bar"][data-pos="right"] #dock { border-width: 0 0 0 1px; }
 html[data-layout="panel"][data-orient="v"] #dock { width: var(--pill); height: 100%; padding: 8px 0; }
-html[data-layout="bar"][data-orient="v"] #sep, html[data-layout="panel"][data-orient="v"] #sep, html[data-max][data-orient="v"] #sep { margin: auto 0 0; }
+html[data-layout="bar"][data-orient="v"] #sep, html[data-layout="panel"][data-orient="v"] #sep { margin: auto 0 0; }
 
 /* ------------------------------------------------------------ widgets -- */
 #widgets { display: flex; align-items: center; gap: 2px; flex: none; }
@@ -472,7 +467,6 @@ html[data-size="s"] .network .two .sub { display: flex; }
 .tray-icon:active, .tray-more:active, .tray-more.open { background: var(--pressed); }
 .tray-icon img { width: 18px; height: 18px; }
 .tray-more svg { width: 14px; height: 14px; color: var(--ink-2); transition: rotate .15s; }
-html[data-pos="top"] .tray-more svg { rotate: 180deg; }
 html[data-pos="left"] .tray-more svg { rotate: 90deg; }
 html[data-pos="right"] .tray-more svg { rotate: -90deg; }
 html[data-orient="v"] .tray, html[data-orient="v"] .tray-icons { flex-direction: column; }
@@ -553,7 +547,6 @@ html[data-orient="v"] .clock .main { font-size: 1em; }
 #panel.enter { animation: panel-in .2s var(--ease); }
 @keyframes panel-in { from { opacity: 0; transform: var(--panel-from, translateY(8px)) scale(.97); } }
 #panel { transform-origin: 50% 100%; }
-html[data-pos="top"] #panel { --panel-from: translateY(-8px); transform-origin: 50% 0; }
 html[data-pos="left"] #panel { --panel-from: translateX(-8px); transform-origin: 0 50%; }
 html[data-pos="right"] #panel { --panel-from: translateX(8px); transform-origin: 100% 50%; }
 @media (prefers-reduced-motion: reduce) {
@@ -639,7 +632,7 @@ html[data-pos="right"] #panel { --panel-from: translateX(8px); transform-origin:
 .field > .slider { flex: 0 0 210px; }
 .field > .place { flex: 0 1 270px; }
 /* Doet nu niets (hangt af van een andere instelling). */
-.field.off { opacity: .45; }
+.field.off, .checks.off, .check-item.off, .order-hint.off { opacity: .45; }
 .field.stack { flex-direction: column; align-items: stretch; gap: 10px; }
 .field.stack .seg button { flex: 1 1 auto; padding-inline: 6px; }
 .hint, .field .hint { display: block; color: var(--ink-2); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }
@@ -691,9 +684,6 @@ html[data-layout="panel"] .lp-bar { left: 8px; right: 8px; translate: none; }
 html:is([data-layout="bar"], [data-layout="panel"]) .lp-clock { margin-left: auto; }
 html:is([data-layout="bar"], [data-layout="panel"]) .look-preview[data-style="fluent"] .lp-start { margin-left: auto; }
 /* Positie */
-html[data-pos="top"] .lp-bar { bottom: auto; top: 8px; }
-html[data-pos="top"][data-layout="bar"] .lp-bar { top: 0; border-width: 0 0 1px; }
-html[data-pos="top"] .lp-app::after { bottom: auto; top: var(--ind-gap, 1px); }
 html[data-orient="v"] .lp-bar { left: 8px; top: 8px; bottom: 8px; height: auto; width: 40px; translate: none; flex-direction: column; padding: 5px 0; }
 html[data-orient="v"][data-layout="dock"] .lp-bar { top: 50%; bottom: auto; translate: 0 -50%; }
 /* Staand is er minder plek: hoger voorbeeld, minder apps, geen klok. */
@@ -989,21 +979,21 @@ html.mock .pv-shot { background: linear-gradient(160deg, #e9edf5, #c9d2e3); box-
 /* Fluent, zoals de taakbalk van Windows 11: kleine hoeken (8 px vlakken, 4 px
    knoppen), een kort streepje onder draaiende apps en een lang streepje in de
    accentkleur onder de actieve app, geen beweging bij hoveren. Als Paneel of
-   Balk (en uitgeschoven tegen een gemaximaliseerd venster) staan Start en de
-   apps in het midden, de widgets rechts. */
+   Balk staan Start en de apps in het midden, de widgets rechts; als Dock
+   blijft alles bij elkaar, ook tegen een gemaximaliseerd venster. */
 html[data-style="fluent"] { --radius: 8px; --ind-run: 6px; --ind-multi: 6px; --ind-act: 16px; --ind-gap: 2px; }
 html[data-style="fluent"] .tile, html[data-style="fluent"] .w,
 html[data-style="fluent"][data-layout] .tile, html[data-style="fluent"][data-layout] .w { border-radius: 4px; }
 html[data-style="fluent"][data-layout="panel"]:not([data-max]) #dock { border-radius: var(--radius); }
 html[data-style="fluent"] .tile:hover img, html[data-style="fluent"] .tile:hover .letter { transform: none; }
 html[data-style="fluent"] .tile:active img, html[data-style="fluent"] .tile:active .letter { transform: scale(.86); }
-html[data-style="fluent"][data-orient="h"]:is([data-layout="bar"], [data-layout="panel"], [data-max]) #dock {
+html[data-style="fluent"][data-orient="h"]:is([data-layout="bar"], [data-layout="panel"]) #dock {
   display: grid; grid-template-columns: 1fr auto minmax(0, max-content) 1fr; column-gap: 3px;
 }
-html[data-style="fluent"][data-orient="h"]:is([data-layout="bar"], [data-layout="panel"], [data-max]) #start { grid-column: 2; }
-html[data-style="fluent"][data-orient="h"]:is([data-layout="bar"], [data-layout="panel"], [data-max]) #apps { grid-column: 3; }
-html[data-style="fluent"][data-orient="h"]:is([data-layout="bar"], [data-layout="panel"], [data-max]) #sep { display: none; }
-html[data-style="fluent"][data-orient="h"]:is([data-layout="bar"], [data-layout="panel"], [data-max]) #widgets { grid-column: 4; justify-self: end; }
+html[data-style="fluent"][data-orient="h"]:is([data-layout="bar"], [data-layout="panel"]) #start { grid-column: 2; }
+html[data-style="fluent"][data-orient="h"]:is([data-layout="bar"], [data-layout="panel"]) #apps { grid-column: 3; }
+html[data-style="fluent"][data-orient="h"]:is([data-layout="bar"], [data-layout="panel"]) #sep { display: none; }
+html[data-style="fluent"][data-orient="h"]:is([data-layout="bar"], [data-layout="panel"]) #widgets { grid-column: 4; justify-self: end; }
 html[data-style="fluent"] #panel, html[data-style="fluent"] #panel.menu, html[data-style="fluent"] #preview { border-radius: 8px; }
 html[data-style="fluent"] .card, html[data-style="fluent"] .item, html[data-style="fluent"] .item > button.go { border-radius: 4px; }
 
@@ -1019,7 +1009,6 @@ html[data-style="cupertino"] #dock { box-shadow: 0 0 0 .5px var(--ring, transpar
 html[data-style="cupertino"] .tile:hover, html[data-style="cupertino"] .tile.active,
 html[data-style="cupertino"] .tile.open, html[data-style="cupertino"] .tile:active { background: transparent; }
 html[data-style="cupertino"] .tile img, html[data-style="cupertino"] .tile .letter { transform-origin: 50% 100%; transition: transform .2s var(--ease), filter .1s; }
-html[data-style="cupertino"][data-pos="top"] .tile img, html[data-style="cupertino"][data-pos="top"] .tile .letter { transform-origin: 50% 0; }
 html[data-style="cupertino"][data-pos="left"] .tile img, html[data-style="cupertino"][data-pos="left"] .tile .letter { transform-origin: 0 50%; }
 html[data-style="cupertino"][data-pos="right"] .tile img, html[data-style="cupertino"][data-pos="right"] .tile .letter { transform-origin: 100% 50%; }
 html[data-style="cupertino"] .tile:hover img, html[data-style="cupertino"] .tile:hover .letter { transform: scale(1.18); }
@@ -1084,6 +1073,67 @@ html[data-acrylic][data-style="cupertino"] .w { border-radius: 6px; }
 html[data-acrylic][data-style] #panel, html[data-acrylic]:is([data-style="cupertino"], [data-style="adwaita"]) #panel.menu,
 html[data-acrylic]:is([data-style="cupertino"], [data-style="adwaita"]) #preview { border-radius: 8px; }
 
+/* -------------------------------------------------------------- notch -- */
+/* Zwart, zoals een echte notch, in elk thema. Het venster is precies zo groot
+   als #notch (zie notch.js); dicht is het een lipje van 180×6 (NOTCH_LIP in
+   main.rs). */
+body.notch-page { color: #f5f5f7; --n-sub: rgba(255, 255, 255, .55); --n-card: rgba(255, 255, 255, .07); --n-hover: rgba(255, 255, 255, .13); }
+#notch {
+  position: fixed; top: 0; left: 0; width: max-content;
+  display: flex; align-items: stretch; gap: 8px; padding: 6px 14px 14px;
+  background: #000; border-radius: 0 0 22px 22px;
+}
+html:not([data-open]) #notch { visibility: hidden; }
+html:not([data-open]) body.notch-page::before { content: ""; position: fixed; inset: 0; background: #000; border-radius: 0 0 6px 6px; }
+html[data-open] #notch { animation: notch-open .22s var(--ease); }
+@keyframes notch-open { from { clip-path: inset(0 0 100% 0 round 0 0 22px 22px); } to { clip-path: inset(0 0 0 0 round 0 0 22px 22px); } }
+
+#notch .card {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  min-height: 84px; padding: 10px 12px; border-radius: 16px; background: var(--n-card); text-align: left;
+}
+#notch button.card:hover { background: var(--n-hover); }
+#notch .sub { color: var(--n-sub); font-size: .86em; }
+#notch .temp { font-family: var(--display); font-size: 1.9em; font-weight: 600; line-height: 1.1; }
+
+#notch .n-media { display: grid; grid-template-columns: 64px 180px; column-gap: 12px; align-content: center; }
+#notch .n-media .art { grid-row: span 2; width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
+#notch .n-media .info { display: flex; flex-direction: column; min-width: 0; }
+#notch .n-media .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#notch .n-media .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#notch .n-media .ctl { display: flex; gap: 6px; margin-top: 4px; }
+#notch .n-media .ctl button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; }
+#notch .n-media .ctl button:hover { background: var(--n-hover); }
+#notch .n-media .ctl .play { background: #f5f5f7; color: #000; }
+#notch .n-media .ctl .play:hover { background: #fff; }
+#notch .n-media svg { width: 14px; height: 14px; }
+
+#notch .n-agenda { width: 270px; justify-content: flex-start; }
+#notch .n-agenda .head { font-weight: 600; }
+#notch .n-agenda .week { display: flex; justify-content: space-between; margin: 6px 0 4px; }
+#notch .n-agenda .day { display: flex; flex-direction: column; align-items: center; width: 32px; padding: 3px 0; border-radius: 9px; }
+#notch .n-agenda .day small { color: var(--n-sub); font-size: .72em; text-transform: lowercase; }
+#notch .n-agenda .day i { width: 4px; height: 4px; margin-top: 2px; border-radius: 50%; }
+#notch .n-agenda .day.today { background: var(--accent); }
+#notch .n-agenda .day.today small { color: inherit; }
+#notch .n-agenda .event { display: flex; align-items: center; gap: 6px; font-size: .86em; white-space: nowrap; }
+#notch .n-agenda .event i { flex: none; width: 6px; height: 6px; border-radius: 50%; }
+#notch .n-agenda .event .when { color: var(--n-sub); }
+#notch .n-agenda .event .what { overflow: hidden; text-overflow: ellipsis; }
+#notch .n-agenda .none { color: var(--n-sub); font-size: .86em; }
+
+#notch .n-weather { width: 150px; }
+#notch .n-weather .emoji { font-size: 1.6em; line-height: 1; }
+
+#notch .n-custom { width: 170px; }
+#notch .n-custom .ico { font-size: 1.3em; line-height: 1; }
+#notch .n-custom .ico img { width: 22px; height: 22px; border-radius: 5px; }
+#notch .n-custom .text { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#notch .n-custom[data-status="warning"] .text { color: var(--warn); }
+#notch .n-custom:is([data-status="critical"], [data-status="error"]) .text { color: var(--danger); }
+
+#notch .n-empty { width: 200px; }
+
 /* -------------------------------------------- voorbeeld in de browser -- */
 html.mock body.dock-page {
   background:
@@ -1095,14 +1145,12 @@ html.mock body.dock-page {
 html.mock.light-bg body.dock-page { background: radial-gradient(70% 60% at 40% 30%, #ffffff, #e6e8ee 70%); }
 html.mock.dark-bg body.dock-page { background: radial-gradient(70% 60% at 40% 30%, #1d2230, #0b0c10 70%); }
 html.mock #strip { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--pill) + var(--margin) * 2); }
-html.mock[data-pos="top"] #strip { bottom: auto; top: 0; }
 html.mock[data-orient="v"] #strip { top: 0; bottom: 0; left: 0; right: auto; height: auto; width: calc(var(--pill) + var(--margin) * 2); }
 html.mock[data-pos="right"] #strip { left: auto; right: 0; }
 html.mock[data-max] body.dock-page::before {
   content: ""; position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--pill) + var(--margin) * 2);
   background: linear-gradient(#e7e8ec 0 34px, #d5d7dd 34px 35px, #fbfbfc 35px);
 }
-html.mock[data-max][data-pos="top"] body.dock-page::before { top: calc(var(--pill) + var(--margin) * 2); bottom: 0; }
 html.mock[data-max][data-pos="left"] body.dock-page::before { top: 0; bottom: 0; left: calc(var(--pill) + var(--margin) * 2); }
 html.mock[data-max][data-pos="right"] body.dock-page::before { top: 0; bottom: 0; right: calc(var(--pill) + var(--margin) * 2); }
 html.mock iframe.mock-popup { position: fixed; left: 0; top: 0; width: 420px; height: 720px; border: 0; background: transparent; }

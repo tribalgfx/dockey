@@ -1,7 +1,7 @@
 import { invoke, listen, emit, el, applyLook, setAcrylicSupport, setSystemLook, trackBackdrop } from './api.js';
 import { t, locale, setSystemLanguage, errorText } from './i18n.js';
 import { glyph, batteryGlyph } from './glyphs.js';
-import { renderTemplate, parseStatus, effectiveOrder, mergeOrder } from './widgets.js';
+import { renderTemplate, parseStatus, effectiveOrder, mergeOrder, inNotch } from './widgets.js';
 import { loadCalendar, upcoming, eventsOnDay, startOfDay, addDays, fmtTime, fmtWhen } from './agenda.js';
 import { currentWeather } from './weather.js';
 
@@ -664,6 +664,7 @@ function buildWidgets() {
   for (const key of effectiveOrder(state.config)) {
     // De balken op andere schermen hebben alleen de klok (zoals bij Windows).
     if (!state.mainDock && key !== 'clock') continue;
+    if (inNotch(state.config, key)) continue; // die staat in de notch
     if (key.startsWith('custom:')) {
       const built = buildCustom(state.config.customWidgets.find((c) => `custom:${c.id}` === key));
       if (!built) continue;
@@ -861,7 +862,9 @@ function setConfig(config) {
   const widgetsChanged =
     first ||
     JSON.stringify(config.widgets) !== JSON.stringify(state.config.widgets) ||
-    JSON.stringify(config.customWidgets) !== JSON.stringify(state.config.customWidgets);
+    JSON.stringify(config.customWidgets) !== JSON.stringify(state.config.customWidgets) ||
+    config.notch !== state.config.notch ||
+    JSON.stringify(config.notchWidgets) !== JSON.stringify(state.config.notchWidgets);
   state.config = config;
   const languageChanged = applyLook(config) && !first;
   markUpdate();
@@ -940,8 +943,7 @@ await Promise.all([
     state.media = media;
     update('media');
   }),
-  listen('popup:closed', () => markOpen(null)),
-  listen('preview:closed', () => {
+  listen('popup:closed', () => markOpen(null)),  listen('preview:closed', () => {
     preview.key = null;
     preview.over = false;
   }),

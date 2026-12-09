@@ -43,11 +43,16 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
 - **Uiterlijk**: de kleuren Automatisch (de eigen kleuren van de stijl, met
   licht/donker en de accentkleur van Windows), Rookglas, Glas, Zwart, Wit,
   Nacht en Contrast; drie groottes, en drie vormen: een zwevende dock, een zwevend paneel over de volle
-  breedte (zoals KDE Plasma) of een balk tegen de rand; onder, boven, links of
-  rechts. Links of rechts geeft een look zoals de dock van Ubuntu: apps
+  breedte (zoals KDE Plasma) of een balk tegen de rand; onder, links of rechts.
+  Links of rechts geeft een look zoals de dock van Ubuntu: apps
   bovenaan, compacte widgets daaronder en de knop met het puntenraster onderaan.
   De transparantie van de balk stel je in met een schuifregelaar (Instellingen →
   Uiterlijk).
+- **Notch**: een zwart paneel midden bovenaan het scherm, naast de balk in
+  elke vorm (zet je aan bij Instellingen → Widgets). Het blijft een smal lipje
+  tot de muis er komt en klapt dan uit met grote kaarten: mediabediening met
+  albumhoes, de komende week van je agenda, het weer en je eigen widgets. Je
+  kiest welke widgets in de notch staan; die gaan dan uit de balk.
 - **Taal**: Nederlands of Engels, net als de weergavetaal van Windows. Een
   andere taal kies je in Instellingen → Algemeen → Taal; die geldt meteen.
 - **Bijwerken**: Dockey meldt zelf als er een nieuwe versie is en werkt na een

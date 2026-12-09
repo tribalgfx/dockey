@@ -1,7 +1,7 @@
 import { invoke, listen, emit, el, applyLook, setAcrylicSupport, setSystemLook, trackBackdrop } from './api.js';
 import { t, locale, language, setSystemLanguage, errorText } from './i18n.js';
 import { glyph } from './glyphs.js';
-import { renderTemplate, parseStatus, newId } from './widgets.js';
+import { renderTemplate, parseStatus, newId, inNotch, NOTCH_WIDGETS } from './widgets.js';
 import { describe, forecast, deg } from './weather.js';
 import { CAL_COLORS, icalUrl, loadCalendar, eventsOnDay, upcoming, startOfDay, addDays, fmtTime, fmtWhen } from './agenda.js';
 
@@ -640,21 +640,23 @@ function lookPage() {
   ];
 }
 
+/** Grijs en niet te bedienen als een instelling nu niets doet. */
+function idle(node, on) {
+  node.classList.toggle('off', on);
+  node.inert = on;
+  return node;
+}
+
 function placePage() {
   // "Apps per scherm" doet alleen iets met een balk op elk scherm.
-  const perMonitor = field(
-    t('perMonitor.label'),
-    toggle(() => config.appsPerMonitor !== false, (c, v) => (c.appsPerMonitor = v)),
-    t('perMonitor.hint'),
+  const perMonitor = idle(
+    field(t('perMonitor.label'), toggle(() => config.appsPerMonitor !== false, (c, v) => (c.appsPerMonitor = v)), t('perMonitor.hint')),
+    !config.allMonitors,
   );
-  if (!config.allMonitors) {
-    perMonitor.classList.add('off');
-    perMonitor.inert = true;
-  }
   return [
     group(
       null,
-      field(t('pos.label'), seg('position', ['bottom', 'top', 'left', 'right'].map((v) => [v, t(`pos.${v}`)]))),
+      field(t('pos.label'), seg('position', ['bottom', 'left', 'right'].map((v) => [v, t(`pos.${v}`)]))),
       field(t('layout.label'), seg('layout', ['dock', 'panel', 'bar'].map((v) => [v, t(`layout.${v}`)]))),
       field(t('size.label'), seg('size', ['s', 'm', 'l'].map((v) => [v, t(`size.${v}`)]))),
       field(t('expand.label'), toggle(() => config.expandOnMaximize, (c, v) => (c.expandOnMaximize = v)), t('expand.hint')),
@@ -667,19 +669,43 @@ function placePage() {
   ];
 }
 
+function checkItem(label, on, change) {
+  const b = el('button', `check-item${on ? ' on' : ''}`, `<i>${glyph.check}</i><span></span>`);
+  b.setAttribute('role', 'checkbox');
+  b.setAttribute('aria-checked', String(on));
+  b.querySelector('span').textContent = label;
+  b.addEventListener('click', () => save(change));
+  return b;
+}
+
 function widgetsPage() {
+  // Een widget in de notch staat niet in de balk: hier dan grijs.
   const checks = el('div', 'checks');
   for (const key of WIDGETS) {
-    const on = !!config.widgets[key];
-    const b = el('button', `check-item${on ? ' on' : ''}`, `<i>${glyph.check}</i><span></span>`);
-    b.setAttribute('role', 'checkbox');
-    b.setAttribute('aria-checked', String(on));
-    b.querySelector('span').textContent = t(`widget.${key}`);
-    b.addEventListener('click', () => save((c) => (c.widgets[key] = !c.widgets[key])));
-    checks.append(b);
+    const b = checkItem(t(`widget.${key}`), !!config.widgets[key], (c) => (c.widgets[key] = !c.widgets[key]));
+    checks.append(idle(b, inNotch(config, key)));
   }
   const shown = group(null, checks);
   shown.append(orderHint());
+
+  // De notch: aan/uit en welke widgets erin staan.
+  const notchChecks = el('div', 'checks');
+  for (const key of [...NOTCH_WIDGETS, ...config.customWidgets.map((cw) => `custom:${cw.id}`)]) {
+    const cw = config.customWidgets.find((c) => `custom:${c.id}` === key);
+    const label = cw ? cw.name || t('custom.widget') : t(`widget.${key}`);
+    const on = (config.notchWidgets ?? []).includes(key);
+    notchChecks.append(
+      checkItem(label, on, (c) => (c.notchWidgets = on ? c.notchWidgets.filter((k) => k !== key) : [...(c.notchWidgets ?? []), key])),
+    );
+  }
+  const notch = group(
+    t('group.notch'),
+    field(t('notch.label'), toggle(() => config.notch, (c, v) => (c.notch = v)), t('notch.hint')),
+    idle(notchChecks, !config.notch),
+  );
+  const notchHint = el('div', 'order-hint', '<span></span>');
+  notchHint.firstChild.textContent = t('notch.widgetsHint');
+  notch.append(idle(notchHint, !config.notch));
 
   const place = el('form', 'place', '<input type="text" spellcheck="false"><button class="btn"></button>');
   const input = place.querySelector('input');
@@ -709,6 +735,7 @@ function widgetsPage() {
 
   return [
     shown,
+    notch,
     group(t('widget.weather'), placeRow),
     group(
       t('group.clock'),

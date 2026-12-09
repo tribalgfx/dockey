@@ -76,7 +76,7 @@ pub struct Calendar {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Config {
-    /// "bottom" | "top" | "left" | "right"
+    /// "bottom" | "left" | "right"
     pub position: String,
     /// "dock" (zwevende pil) | "panel" (zwevend over de volle breedte, zoals KDE
     /// Plasma) | "bar" (volle breedte, tegen de rand)
@@ -117,6 +117,10 @@ pub struct Config {
     /// Volgorde van de widgets (sleutels als "clock" of "custom:<id>"); leeg =
     /// standaardvolgorde. Ook uitgezette widgets houden zo hun plek.
     pub widget_order: Vec<String>,
+    /// Een notch midden bovenaan, naast de balk: verborgen tot de muis er komt.
+    pub notch: bool,
+    /// Widgets in de notch (sleutels als bij `widget_order`); die staan dan niet in de balk.
+    pub notch_widgets: Vec<String>,
     pub calendars: Vec<Calendar>,
     /// Systeemvakpictogrammen die in de balk staan; de rest zit achter ^.
     pub tray_pinned: Vec<String>,
@@ -148,6 +152,8 @@ impl Default for Config {
             widgets: Widgets::default(),
             custom_widgets: Vec::new(),
             widget_order: Vec::new(),
+            notch: false,
+            notch_widgets: vec!["media".into(), "agenda".into()],
             calendars: Vec::new(),
             tray_pinned: Vec::new(),
             weather: Weather::default(),
@@ -207,17 +213,28 @@ impl Config {
 
     pub fn edge(&self) -> Edge {
         match self.position.as_str() {
-            "top" => Edge::Top,
             "left" => Edge::Left,
             "right" => Edge::Right,
             _ => Edge::Bottom,
         }
     }
 
+    /// Leest config.json. Een BOM ervoor (Kladblok, PowerShell 5.1) is geen
+    /// fout: anders zou Dockey met standaardinstellingen starten en die opslaan.
+    fn parse(text: &str) -> serde_json::Result<Self> {
+        let mut cfg: Self = serde_json::from_str(text.trim_start_matches('\u{feff}'))?;
+        // "Boven" bestaat niet meer: de balk gaat naar onder, de notch neemt de bovenkant.
+        if cfg.position == "top" {
+            cfg.position = "bottom".into();
+            cfg.notch = true;
+        }
+        Ok(cfg)
+    }
+
     pub fn load() -> Self {
         let path = data_dir().join("config.json");
         let Ok(text) = fs::read_to_string(&path) else { return Self::default() };
-        match serde_json::from_str(&text) {
+        match Self::parse(&text) {
             Ok(cfg) => cfg,
             Err(e) => {
                 // Onleesbaar (bijv. half geschreven): bewaren, zodat de volgende
@@ -277,4 +294,21 @@ pub fn migrate_from_lichtbalk() {
         let _ = run.remove_value("Lichtbalk");
     }
     crate::util::log("instellingen overgenomen van Lichtbalk");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Config;
+
+    #[test]
+    fn bom_ervoor_is_geen_fout() {
+        let cfg = Config::parse("\u{feff}{\"position\": \"left\", \"style\": \"fluent\"}").unwrap();
+        assert_eq!((cfg.position.as_str(), cfg.style.as_str()), ("left", "fluent"));
+    }
+
+    #[test]
+    fn boven_wordt_onder_met_notch() {
+        let cfg = Config::parse("{\"position\": \"top\"}").unwrap();
+        assert_eq!((cfg.position.as_str(), cfg.notch), ("bottom", true));
+    }
 }

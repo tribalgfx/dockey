@@ -65,6 +65,15 @@ struct AppState {
     update: Mutex<Option<update::Release>>,
     /// De balken: één per scherm (of alleen op het primaire scherm).
     docks: Mutex<Vec<Dock>>,
+    notch: Mutex<Notch>,
+}
+
+/// De notch midden bovenaan (zie `open_notch`).
+#[derive(Default)]
+struct Notch {
+    open: bool,
+    /// Grootte van de uitgeklapte notch in CSS-pixels (meet de interface).
+    size: (f64, f64),
 }
 
 /// Een balkvenster en het scherm waar het bij hoort.
@@ -78,6 +87,10 @@ struct Dock {
 
 /// De balk op het primaire scherm (met widgets, systeemvak en instellingen).
 const MAIN_DOCK: &str = "dock";
+const NOTCH: &str = "notch";
+/// Een dichte notch is alleen een smal lipje, in logische pixels (breedte,
+/// hoogte). Dezelfde maat staat in style.css.
+const NOTCH_LIP: (f64, f64) = (180.0, 6.0);
 
 fn window_hwnd(app: &AppHandle, label: &str) -> Option<HWND> {
     app.get_webview_window(label).and_then(|w| w.hwnd().ok())
@@ -105,17 +118,30 @@ fn tauri_monitor(app: &AppHandle, screen: &shell::Screen) -> Option<tauri::Monit
         .find(|m| m.position().x == screen.rect.left && m.position().y == screen.rect.top)
 }
 
-/// Het scherm waar een balk bij hoort.
+/// Het scherm waar een balk (of de notch: het primaire scherm) bij hoort.
 fn dock_monitor(app: &AppHandle, label: &str) -> Option<tauri::Monitor> {
-    let name = docks(app).into_iter().find(|d| d.label == label)?.monitor;
-    let screen = shell::screens().into_iter().find(|s| s.name == name)?;
+    let screen = if label == NOTCH {
+        shell::screens().into_iter().find(|s| s.primary)?
+    } else {
+        let name = docks(app).into_iter().find(|d| d.label == label)?.monitor;
+        shell::screens().into_iter().find(|s| s.name == name)?
+    };
     tauri_monitor(app, &screen)
 }
 
-/// Zet de balken op hun plek aan de schermrand en reserveert daar ruimte.
-/// Moet op de hoofdthread draaien.
+/// Aan welke rand een balk staat; de notch hangt aan de bovenrand.
+fn edge_of(app: &AppHandle, label: &str) -> Edge {
+    if label == NOTCH {
+        return Edge::Top;
+    }
+    app.state::<AppState>().config.lock().unwrap().edge()
+}
+
+/// Zet de balken op hun plek aan de schermrand en reserveert daar ruimte,
+/// en de notch midden bovenaan. Moet op de hoofdthread draaien.
 fn layout(app: &AppHandle) {
     let cfg = app.state::<AppState>().config.lock().unwrap().clone();
+    layout_notch(app, &cfg);
     for dock in docks(app) {
         let Some(win) = app.get_webview_window(&dock.label) else { continue };
         let Ok(hwnd) = win.hwnd() else { continue };
@@ -475,7 +501,7 @@ fn open_popup(
 ) -> bool {
     // Het paneel hoort bij de balk die erom vroeg (het paneel zelf kan ook
     // een paneel openen, bijv. een submenu: dan dezelfde balk als nu).
-    let label = if window.label().starts_with(MAIN_DOCK) {
+    let label = if window.label().starts_with(MAIN_DOCK) || window.label() == NOTCH {
         window.label().to_string()
     } else {
         let current = state.popup.lock().unwrap().dock.clone();
@@ -501,7 +527,7 @@ fn open_popup(
     // Vrije hoogte voor het paneel, in CSS-pixels: het paneel maakt zichzelf
     // nooit hoger dan dat. Boven/onder: de ruimte tussen balk en andere rand;
     // links/rechts: de hele schermhoogte.
-    let edge = state.config.lock().unwrap().edge();
+    let edge = edge_of(&app, &label);
     let max_height = match (dock_monitor(&app, &label).ok_or(()).map(Some), dock.outer_position(), dock.outer_size()) {
         (Ok(Some(m)), Ok(pos), Ok(size)) => {
             let free = match edge {
@@ -525,7 +551,7 @@ fn beside_dock(app: &AppHandle, label: &str, anchor: (i32, i32), w: i32, h: i32)
     let (dock_pos, dock_size) = (dock.outer_position().ok()?, dock.outer_size().ok()?);
     let (mon_l, mon_t) = (monitor.position().x, monitor.position().y);
     let (mon_r, mon_b) = (mon_l + monitor.size().width as i32, mon_t + monitor.size().height as i32);
-    let edge = app.state::<AppState>().config.lock().unwrap().edge();
+    let edge = edge_of(app, label);
     let centered_x = (anchor.0 - w / 2).min(mon_r - w).max(mon_l);
     let centered_y = (anchor.1 - h / 2).min(mon_b - h).max(mon_t);
     Some(match edge {
@@ -735,6 +761,80 @@ fn preview_watch(app: &AppHandle, outside: &mut u32) {
     }
 }
 
+// ---------------------------------------------------------------- notch --
+//
+// Een eigen venster midden bovenaan het primaire scherm, naast de balk, met
+// widgets (notch.html). Dicht is het een smal lipje; komt de muis daarop, dan
+// meet de interface zijn inhoud en vraagt `open_notch`. `notch_watch` klapt
+// het weer dicht.
+
+/// Zet de notch op zijn plek: het lipje of de uitgeklapte maat, midden
+/// bovenaan; verborgen als hij uit staat of er iets schermvullend draait.
+/// Moet op de hoofdthread draaien.
+fn layout_notch(app: &AppHandle, cfg: &Config) {
+    let (Some(hwnd), Some(monitor)) = (window_hwnd(app, NOTCH), dock_monitor(app, NOTCH)) else { return };
+    let state = app.state::<AppState>();
+    let primary = shell::screens().into_iter().find(|s| s.primary).map(|s| s.name);
+    let fullscreen = primary.is_some() && state.shell.lock().unwrap().fullscreen == primary;
+    let (w, h) = {
+        let n = state.notch.lock().unwrap();
+        if n.open { n.size } else { NOTCH_LIP }
+    };
+    let scale = monitor.scale_factor();
+    let (w, h) = ((w * scale).round() as i32, (h * scale).round() as i32);
+    let left = monitor.position().x + (monitor.size().width as i32 - w) / 2;
+    shell::place(hwnd, left, monitor.position().y, w, h);
+    shell::set_shown(hwnd, cfg.notch && !fullscreen);
+}
+
+fn request_notch_layout(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let cfg = handle.state::<AppState>().config.lock().unwrap().clone();
+        layout_notch(&handle, &cfg);
+    });
+}
+
+/// De muis komt op de notch, of de inhoud van de open notch verandert:
+/// uitklappen tot `width`×`height` CSS-pixels.
+#[tauri::command(async)]
+fn open_notch(app: AppHandle, state: State<AppState>, width: f64, height: f64) {
+    let opened = {
+        let mut n = state.notch.lock().unwrap();
+        let opened = !n.open;
+        n.open = true;
+        n.size = (width, height);
+        opened
+    };
+    request_notch_layout(&app);
+    if opened {
+        let _ = app.emit_to(NOTCH, "notch", true);
+    }
+}
+
+/// Klapt de notch dicht als de muis er een halve seconde af is, tenzij er
+/// een paneel van de notch openstaat.
+fn notch_watch(app: &AppHandle, outside: &mut u32) {
+    let state = app.state::<AppState>();
+    if !state.notch.lock().unwrap().open {
+        *outside = 0;
+        return;
+    }
+    let popup = {
+        let p = state.popup.lock().unwrap();
+        p.visible && p.dock == NOTCH
+    };
+    let over = window_hwnd(app, NOTCH).is_some_and(shell::cursor_inside);
+    *outside = if popup || over { 0 } else { *outside + 1 };
+    if *outside < 2 {
+        return;
+    }
+    *outside = 0;
+    state.notch.lock().unwrap().open = false;
+    let _ = app.emit_to(NOTCH, "notch", false);
+    request_notch_layout(app);
+}
+
 // ----------------------------------------------------- achtergrondwerk --
 
 /// Volgt vensters (4× per seconde) en bewaakt taakbalk en schermindeling.
@@ -763,6 +863,7 @@ fn shell_thread(app: AppHandle) {
     let mut all_monitors = state.config.lock().unwrap().all_monitors;
     let mut tick: u32 = 0;
     let mut outside: u32 = 0;
+    let mut notch_outside: u32 = 0;
     let mut system_look = look::read();
     loop {
         let cfg = state.config.lock().unwrap().clone();
@@ -777,7 +878,8 @@ fn shell_thread(app: AppHandle) {
             }
         }
 
-        if snapshot.fullscreen != was_fullscreen {
+        let fullscreen_changed = snapshot.fullscreen != was_fullscreen;
+        if fullscreen_changed {
             // Schermvullende game of video: de balk op dat scherm gaat uit de weg.
             if snapshot.fullscreen.is_some() {
                 hide_popup(&app, false);
@@ -804,9 +906,13 @@ fn shell_thread(app: AppHandle) {
         if changed {
             let _ = app.emit("shell", &snapshot);
         }
+        if fullscreen_changed {
+            request_notch_layout(&app); // de notch ook, nu `state.shell` bijgewerkt is
+        }
 
         taskbar::enforce(&cfg.taskbar);
         preview_watch(&app, &mut outside);
+        notch_watch(&app, &mut notch_outside);
 
         // Elke 2 s: is het scherm of het werkgebied veranderd (resolutie,
         // schaal, herstart van Explorer)? Dan de balk opnieuw plaatsen.
@@ -864,6 +970,7 @@ fn media_thread(app: AppHandle) {
         };
         if changed {
             let _ = app.emit_to("dock", "media", &now);
+            let _ = app.emit_to(NOTCH, "media", &now);
         }
         std::thread::sleep(Duration::from_millis(1000));
     }
@@ -955,7 +1062,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     backdrop::apply(&handle, "dock");
     // Pas ná het tonen: het vensterframework zet de vensterstijl opnieuw
     // wanneer het een venster toont.
-    for label in ["dock", "popup", "preview"] {
+    for label in ["dock", "popup", "preview", NOTCH] {
         if let Some(h) = window_hwnd(&handle, label) {
             shell::make_tool_window(h);
         }
@@ -964,7 +1071,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // Zo blijft een open Startmenu of paneel open tot de klik zelf is
     // verwerkt, en sluit een tweede klik op dezelfde knop het weer.
     // Het voorbeeldvenster (bij hoveren) ook niet.
-    for label in ["dock", "preview"] {
+    for label in ["dock", "preview", NOTCH] {
         if let Some(h) = window_hwnd(&handle, label) {
             shell::make_no_activate(h);
         }
@@ -1062,6 +1169,7 @@ fn main() {
         preview_dock: Mutex::default(),
         update: Mutex::default(),
         docks: Mutex::default(),
+        notch: Mutex::default(),
     };
 
     let app = tauri::Builder::default()
@@ -1098,6 +1206,7 @@ fn main() {
             open_preview,
             preview_ready,
             close_preview,
+            open_notch,
             set_backdrop,
             check_update,
             install_update,

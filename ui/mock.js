@@ -1,9 +1,10 @@
 // Nagebootste backend voor in de browser (ontwikkelen en screenshots).
 // In de echte app wordt dit bestand niet geladen.
 //
-// URL-parameters: ?lang=en&theme=wit&style=fluent&light=1&accent=%23e81123&size=l&layout=bar&pos=top&max=1&popup=settings|calendar|menu|dock-menu
+// URL-parameters: ?lang=en&theme=wit&style=fluent&light=1&accent=%23e81123&size=l&layout=bar&max=1&popup=settings|calendar|menu|dock-menu
 //                 &page=look|place|widgets|custom|calendars|windows|general (onderdeel van de instellingen)
 //                 &geenvoorbeelden (venstervoorbeelden uit)
+//                 &notch (notch aan; open notch.html om hem te bekijken)
 
 function create() {
   const params = new URLSearchParams(location.search);
@@ -65,6 +66,8 @@ function create() {
         ]
       : [],
     widgetOrder: [],
+    notch: params.has('notch'),
+    notchWidgets: ['media', 'agenda', 'weather', 'custom:st'],
     trayPinned: params.has('tray') ? ['onedrive', 'discord'] : [],
     calendars: params.has('agenda')
       ? [
@@ -335,7 +338,7 @@ function create() {
       await framed;
       const strip = document.getElementById('strip').getBoundingClientRect();
       const pos = config.position;
-      const maxHeight = pos === 'top' ? innerHeight - strip.bottom : pos === 'bottom' ? strip.top : innerHeight;
+      const maxHeight = pos === 'bottom' ? strip.top : innerHeight;
       bus.emit('popup:render', { id, kind, payload, maxHeight });
       return true;
     },
@@ -345,7 +348,6 @@ function create() {
       const cx = clamp(popup.anchorX - width / 2, innerWidth - width);
       const cy = clamp(popup.anchorY - height / 2, innerHeight - height);
       const [x, y] = {
-        top: [cx, strip.bottom],
         bottom: [cx, strip.top - height],
         left: [strip.right, cy],
         right: [strip.left - width, cy],
@@ -371,7 +373,6 @@ function create() {
       const cx = clamp(pv.anchorX - width / 2, innerWidth - width);
       const cy = clamp(pv.anchorY - height / 2, innerHeight - height);
       const [x, y] = {
-        top: [cx, strip.bottom],
         bottom: [cx, strip.top - height],
         left: [strip.right, cy],
         right: [strip.left - width, cy],

@@ -100,3 +100,10 @@ export function mergeOrder(full, visible) {
 }
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/** Widgets die in de notch kunnen (plus alle eigen widgets). */
+export const NOTCH_WIDGETS = ['media', 'agenda', 'weather'];
+export const canNotch = (key) => NOTCH_WIDGETS.includes(key) || key.startsWith('custom:');
+
+/** Staat deze widget in de notch (en dus niet in de balk)? */
+export const inNotch = (config, key) => Boolean(config.notch) && canNotch(key) && (config.notchWidgets ?? []).includes(key);

@@ -44,10 +44,15 @@ sight.
 - **Appearance**: colours Automatic (the style's own colours, following light
   or dark mode and the accent colour of Windows), Smoke, Glass, Black, White,
   Night and Contrast; three sizes, and three shapes: a floating dock, a floating full-width panel (like KDE
-  Plasma) or a bar against the screen edge; at the bottom, top, left or right.
+  Plasma) or a bar against the screen edge; at the bottom, left or right.
   Left or right gives a look like Ubuntu's dock: apps at the top, compact
   widgets below them and the button with the dot grid at the bottom. A slider
   sets how transparent the bar is (Settings → Appearance).
+- **Notch**: an optional black panel at the top centre of the screen, next to
+  the bar in any shape. It stays a thin lip until the mouse reaches it, then
+  opens with large cards: media controls with album art, the coming week of
+  your calendar, the weather and your own widgets. You choose which widgets go
+  in the notch (Settings → Widgets); those then leave the bar.
 - **Language**: English or Dutch, following the Windows display language. To
   pick another language, go to Settings → General → Language; it applies
   right away.
