@@ -14,9 +14,12 @@ export const glyph = {
   startFluent: `<svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor">${[[5, 5], [15, 5], [5, 15], [15, 15]]
     .map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="3.9"/>`)
     .join('')}</svg>`,
-  // Cupertino: een raster van afgeronde app-tegels, zoals Launchpad.
-  startCupertino: `<svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor">${[1.5, 8, 14.5]
-    .flatMap((y) => [1.5, 8, 14.5].map((x) => `<rect x="${x}" y="${y}" width="4" height="4" rx="1.3"/>`))
+  // Cupertino: zelf een app-icoon, zoals de rest van de dock: een witte afgeronde
+  // tegel met een raster gekleurde stippen. Vaste kleuren, dus op elk thema gelijk.
+  startCupertino: `<svg viewBox="0 0 20 20" width="20" height="20"><rect x="1" y="1" width="18" height="18" rx="4.6" fill="#fbfbfd" stroke="rgba(0,0,0,.14)" stroke-width=".5"/>${[
+    '#ff5a52', '#ff9d1c', '#ffd21f', '#34cc5a', '#2ec5e8', '#2f7dff', '#6a5cf0', '#b45cf0', '#ff3f7a',
+  ]
+    .map((c, i) => `<circle cx="${5.8 + (i % 3) * 4.2}" cy="${5.8 + Math.floor(i / 3) * 4.2}" r="1.75" fill="${c}"/>`)
     .join('')}</svg>`,
   // Adwaita: de werkbladaanwijzer van GNOME (een langwerpig pilletje en twee stipjes).
   startAdwaita: `<svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor"><rect x="0.5" y="7.5" width="9" height="5" rx="2.5"/><circle cx="13.2" cy="10" r="2"/><circle cx="18" cy="10" r="2"/></svg>`,

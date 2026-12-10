@@ -42,7 +42,7 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
   (Fluent) of iconen die groeien bij hoveren (Cupertino).
 - **Uiterlijk**: de kleuren Automatisch (de eigen kleuren van de stijl, met
   licht/donker en de accentkleur van Windows), Rookglas, Glas, Zwart, Wit,
-  Nacht en Contrast; drie groottes, en drie vormen: een zwevende dock, een zwevend paneel over de volle
+  Nacht, Gloed, Oceaan, Bos, Bloesem, Zand en Contrast; drie groottes, en drie vormen: een zwevende dock, een zwevend paneel over de volle
   breedte (zoals KDE Plasma) of een balk tegen de rand; onder, links of rechts.
   Links of rechts geeft een look zoals de dock van Ubuntu: apps
   bovenaan, compacte widgets daaronder en de knop met het puntenraster onderaan.

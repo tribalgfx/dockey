@@ -43,7 +43,7 @@ sight.
   that grow on hover (Cupertino).
 - **Appearance**: colours Automatic (the style's own colours, following light
   or dark mode and the accent colour of Windows), Smoke, Glass, Black, White,
-  Night and Contrast; three sizes, and three shapes: a floating dock, a floating full-width panel (like KDE
+  Night, Sunset, Ocean, Forest, Blossom, Sand and Contrast; three sizes, and three shapes: a floating dock, a floating full-width panel (like KDE
   Plasma) or a bar against the screen edge; at the bottom, left or right.
   Left or right gives a look like Ubuntu's dock: apps at the top, compact
   widgets below them and the button with the dot grid at the bottom. A slider

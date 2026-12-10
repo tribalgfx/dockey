@@ -120,6 +120,46 @@ html[data-theme="middernacht"] {
   --warn: #ffd68a;
   --bg-max: linear-gradient(120deg, #11153a, #241848);
 }
+/* Kleurrijk: drie donkere met een verloop zoals Nacht, en twee lichte. */
+html[data-theme="gloed"] {
+  --bg: linear-gradient(115deg, rgba(58, 22, 66, .93), rgba(140, 52, 48, .93) 60%, rgba(196, 98, 40, .93)); --bg-solid: #5a2238;
+  --bg-max: linear-gradient(115deg, #3a1642, #8c3430 60%, #c46228); --panel: #3d1a35;
+  --border: rgba(255, 190, 150, .14); --ring: rgba(30, 5, 15, .4); --drop: 0 2px 5px rgba(30, 5, 15, .4);
+  --ink: #fff4ec; --ink-2: rgba(255, 236, 222, .7); --accent: #ffc27a;
+  --hover: rgba(255, 200, 160, .15); --pressed: rgba(255, 200, 160, .25); --line: rgba(255, 200, 160, .22);
+  --card: rgba(255, 200, 160, .08); --thumb: rgba(255, 200, 160, .28); --danger: #ffa3a3; --warn: #ffd68a;
+}
+html[data-theme="bos"] {
+  --bg: linear-gradient(120deg, rgba(14, 38, 30, .93), rgba(26, 70, 50, .93)); --bg-solid: #143226;
+  --bg-max: linear-gradient(120deg, #0e261e, #1a4632); --panel: #12291f;
+  --border: rgba(160, 255, 200, .1); --ring: rgba(0, 20, 10, .4); --drop: 0 2px 5px rgba(0, 20, 10, .4);
+  --ink: #eefcf3; --ink-2: rgba(226, 250, 236, .66); --accent: #8be3a8;
+  --hover: rgba(150, 240, 190, .13); --pressed: rgba(150, 240, 190, .22); --line: rgba(150, 240, 190, .18);
+  --card: rgba(150, 240, 190, .07); --thumb: rgba(150, 240, 190, .26); --danger: #ff9b9b; --warn: #ffd68a;
+}
+html[data-theme="oceaan"] {
+  --bg: linear-gradient(120deg, rgba(8, 36, 64, .93), rgba(10, 84, 104, .93)); --bg-solid: #0b3550;
+  --bg-max: linear-gradient(120deg, #082440, #0a5468); --panel: #0b2c45;
+  --border: rgba(130, 230, 255, .12); --ring: rgba(0, 15, 30, .4); --drop: 0 2px 5px rgba(0, 15, 30, .4);
+  --ink: #eefaff; --ink-2: rgba(224, 246, 255, .68); --accent: #6ee0f5;
+  --hover: rgba(120, 220, 255, .14); --pressed: rgba(120, 220, 255, .23); --line: rgba(120, 220, 255, .2);
+  --card: rgba(120, 220, 255, .07); --thumb: rgba(120, 220, 255, .26); --danger: #ff9ba8; --warn: #ffd68a;
+}
+html[data-theme="bloesem"] {
+  --bg: linear-gradient(120deg, rgba(255, 234, 241, .95), rgba(244, 226, 255, .95)); --bg-solid: #fdeef4;
+  --bg-max: linear-gradient(120deg, #ffeaf1, #f4e2ff); --panel: #fff5f9;
+  --border: rgba(160, 40, 100, .1); --ring: rgba(120, 20, 70, .07); --drop: 0 2px 6px rgba(120, 20, 70, .14);
+  --ink: #3a1a2c; --ink-2: rgba(58, 26, 44, .62); --accent: #d42a72;
+  --hover: rgba(200, 40, 110, .08); --pressed: rgba(200, 40, 110, .14); --line: rgba(160, 40, 100, .14);
+  --card: rgba(200, 40, 110, .05); --thumb: #fff; --danger: #c62828; --warn: #9a5b00;
+}
+html[data-theme="zand"] {
+  --bg: rgba(244, 236, 222, .96); --bg-solid: #f4ecde; --bg-max: #efe6d6; --panel: #faf5ec;
+  --border: rgba(90, 60, 20, .1); --ring: rgba(60, 40, 10, .07); --drop: 0 2px 6px rgba(60, 40, 10, .14);
+  --ink: #3b2f22; --ink-2: rgba(59, 47, 34, .62); --accent: #c0562a;
+  --hover: rgba(120, 80, 30, .08); --pressed: rgba(120, 80, 30, .14); --line: rgba(90, 60, 20, .13);
+  --card: rgba(120, 80, 30, .05); --thumb: #fff; --danger: #b3261e; --warn: #8a5300;
+}
 /* Glas met echte vervaging (acrylic, zie backdrop.rs). Windows vervaagt het
    bureaublad achter de balk en het paneel en rondt die vlakken af met een vaste
    straal van 8 px; de interface volgt die straal. De tint mag doorzichtiger,
@@ -398,6 +438,8 @@ html[data-style="breeze"] .start-glyph[data-for="breeze"] { display: grid; }
 html[data-style="fluent"] #start { color: var(--accent); }
 html[data-style="fluent"] #start svg { width: calc(var(--icon) * .76); height: calc(var(--icon) * .76); }
 html[data-style="adwaita"] #start svg, html[data-style="breeze"] #start svg { width: calc(var(--icon) * .72); height: calc(var(--icon) * .72); }
+/* Cupertino: de startknop is een app-icoon, bijna even groot als de andere. */
+html[data-style="cupertino"] #start svg { width: calc(var(--icon) * .92); height: calc(var(--icon) * .92); filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .28)); }
 
 /* ---------------------------------------------- verticaal (links/rechts) -- */
 /* Zoals de dock van Ubuntu: apps bovenaan, widgets daaronder en de knop met
@@ -664,6 +706,7 @@ html[data-pos="right"] #panel { --panel-from: translateX(8px); transform-origin:
 .lp-start, .lp-app { position: relative; display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: calc(var(--radius) * .42); }
 .lp-start svg { width: 17px; height: 17px; }
 .look-preview[data-style="fluent"] .lp-start { color: var(--accent); }
+.look-preview[data-style="cupertino"] .lp-start svg { width: 20px; height: 20px; }
 .lp-apps { display: flex; gap: 3px; }
 .lp-app::before { content: ""; width: 20px; height: 20px; border-radius: 6px; background: var(--c); }
 .lp-app { --iw: 0px; }
@@ -1008,13 +1051,13 @@ html[data-style="cupertino"] {
 html[data-style="cupertino"] #dock { box-shadow: 0 0 0 .5px var(--ring, transparent), 0 3px 6px rgba(0, 0, 0, .22); }
 html[data-style="cupertino"] .tile:hover, html[data-style="cupertino"] .tile.active,
 html[data-style="cupertino"] .tile.open, html[data-style="cupertino"] .tile:active { background: transparent; }
-html[data-style="cupertino"] .tile img, html[data-style="cupertino"] .tile .letter { transform-origin: 50% 100%; transition: transform .2s var(--ease), filter .1s; }
-html[data-style="cupertino"][data-pos="left"] .tile img, html[data-style="cupertino"][data-pos="left"] .tile .letter { transform-origin: 0 50%; }
-html[data-style="cupertino"][data-pos="right"] .tile img, html[data-style="cupertino"][data-pos="right"] .tile .letter { transform-origin: 100% 50%; }
-html[data-style="cupertino"] .tile:hover img, html[data-style="cupertino"] .tile:hover .letter { transform: scale(1.18); }
+html[data-style="cupertino"] .tile img, html[data-style="cupertino"] .tile .letter, html[data-style="cupertino"] .start-glyph { transform-origin: 50% 100%; transition: transform .2s var(--ease), filter .1s; }
+html[data-style="cupertino"][data-pos="left"] .tile img, html[data-style="cupertino"][data-pos="left"] .tile .letter, html[data-style="cupertino"][data-pos="left"] .start-glyph { transform-origin: 0 50%; }
+html[data-style="cupertino"][data-pos="right"] .tile img, html[data-style="cupertino"][data-pos="right"] .tile .letter, html[data-style="cupertino"][data-pos="right"] .start-glyph { transform-origin: 100% 50%; }
+html[data-style="cupertino"] .tile:hover img, html[data-style="cupertino"] .tile:hover .letter, html[data-style="cupertino"] #start:hover .start-glyph { transform: scale(1.18); }
 html[data-style="cupertino"] .tile:hover + .tile img, html[data-style="cupertino"] .tile:hover + .tile .letter,
 html[data-style="cupertino"] .tile:has(+ .tile:hover) img, html[data-style="cupertino"] .tile:has(+ .tile:hover) .letter { transform: scale(1.07); }
-html[data-style="cupertino"] .tile:active img, html[data-style="cupertino"] .tile:active .letter { transform: scale(1.18); filter: brightness(.65); }
+html[data-style="cupertino"] .tile:active img, html[data-style="cupertino"] .tile:active .letter, html[data-style="cupertino"] #start:active .start-glyph { transform: scale(1.18); filter: brightness(.65); }
 html[data-style="cupertino"] #panel { border-radius: 14px; }
 html[data-style="cupertino"] #panel.menu, html[data-style="cupertino"] .card { border-radius: 10px; }
 html[data-style="cupertino"] #preview { border-radius: 12px; }

@@ -33,8 +33,8 @@ const builders = {
       <div class="time"><span class="at"></span><input class="seek" type="range" min="0" step="1" aria-label="${t('media.seek')}"><span class="end"></span></div>
       <div class="ctl"><button data-cmd="shuffle" class="mode" title="${t('media.shuffle')}">${glyph.shuffle}</button><button data-cmd="prev" title="${t('media.prev')}">${glyph.prev}</button><button data-cmd="toggle" class="play"></button><button data-cmd="next" title="${t('media.next')}">${glyph.next}</button><button data-cmd="repeat" class="mode" title="${t('media.repeat')}"></button></div>`);
     const q = (s) => node.querySelector(s);
-    const [art, title, artist, time, at, seek, end, toggle, shuffle, repeat] =
-      ['.art', '.title', '.sub', '.time', '.at', '.seek', '.end', '.play', '[data-cmd="shuffle"]', '[data-cmd="repeat"]'].map(q);
+    const [art, title, artist, time, at, seek, end, toggle, shuffle, repeat, prev, next] =
+      ['.art', '.title', '.sub', '.time', '.at', '.seek', '.end', '.play', '[data-cmd="shuffle"]', '[data-cmd="repeat"]', '[data-cmd="prev"]', '[data-cmd="next"]'].map(q);
     const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     // De speler meldt de positie af en toe; tussendoor tellen we zelf door.
     const position = (m) => Math.min(m.duration, m.position + (m.playing ? Math.max(0, Date.now() - m.at) / 1000 : 0));
@@ -81,6 +81,8 @@ const builders = {
         if (m.art && art.src !== m.art) art.src = m.art;
         toggle.innerHTML = m.playing ? glyph.pause : glyph.play;
         toggle.title = m.playing ? t('media.pause') : t('media.play');
+        prev.hidden = m.prev === false; // radiostream: geen vorige/volgende
+        next.hidden = m.next === false;
         time.hidden = !m.duration;
         seek.max = Math.round(m.duration || 0);
         seek.disabled = !m.seek;

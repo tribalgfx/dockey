@@ -360,7 +360,7 @@ const builders = {
   media() {
     const root = el('div', 'w media', `<img class="art" alt="" draggable="false" hidden><div class="two"><span class="main"></span><span class="sub"></span></div>
       <div class="ctl"><button data-cmd="prev" title="${t('media.prev')}">${glyph.prev}</button><button data-cmd="toggle"></button><button data-cmd="next" title="${t('media.next')}">${glyph.next}</button></div>`);
-    const [art, title, artist, toggle] = [root.querySelector('.art'), root.querySelector('.main'), root.querySelector('.sub'), root.querySelector('[data-cmd=toggle]')];
+    const [art, title, artist, toggle, prev, next] = ['.art', '.main', '.sub', '[data-cmd=toggle]', '[data-cmd=prev]', '[data-cmd=next]'].map((s) => root.querySelector(s));
     root.querySelector('.ctl').addEventListener('click', (e) => {
       const cmd = e.target.closest('button')?.dataset.cmd;
       if (!cmd) return;
@@ -384,6 +384,8 @@ const builders = {
         if (m.art && art.src !== m.art) art.src = m.art;
         toggle.innerHTML = m.playing ? glyph.pause : glyph.play;
         toggle.title = m.playing ? t('media.pause') : t('media.play');
+        prev.hidden = m.prev === false; // radiostream: geen vorige/volgende
+        next.hidden = m.next === false;
       },
     };
   },

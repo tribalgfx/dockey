@@ -82,7 +82,8 @@ pub struct Config {
     /// Plasma) | "bar" (volle breedte, tegen de rand)
     pub layout: String,
     /// Kleuren: "auto" (die van de stijl; licht/donker en accentkleur volgen
-    /// Windows) | "glas" | "rookglas" | "zwart" | "wit" | "middernacht" | "contrast"
+    /// Windows) | "glas" | "rookglas" | "zwart" | "wit" | "middernacht" | "gloed" |
+    /// "oceaan" | "bos" | "bloesem" | "zand" | "contrast"
     pub theme: String,
     /// Vorm en gedrag van de balk: "dockey" | "fluent" (Windows 11) |
     /// "cupertino" (macOS) | "adwaita" (GNOME) | "breeze" (KDE Plasma)

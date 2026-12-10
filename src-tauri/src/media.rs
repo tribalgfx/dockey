@@ -26,6 +26,9 @@ pub struct Media {
     pub at: i64,
     /// Kan de speler spoelen?
     pub seek: bool,
+    /// Kan de speler naar het vorige/volgende nummer? (Een radiostream meestal niet.)
+    pub prev: bool,
+    pub next: bool,
     /// Shuffle aan/uit; None als de speler het niet ondersteunt.
     pub shuffle: Option<bool>,
     /// "none", "track" of "list"; None als de speler het niet ondersteunt.
@@ -136,6 +139,8 @@ impl Watcher {
             duration,
             at,
             seek: controls.IsPlaybackPositionEnabled()? && duration > 0.0,
+            prev: controls.IsPreviousEnabled()?,
+            next: controls.IsNextEnabled()?,
             shuffle,
             repeat,
             app: session.SourceAppUserModelId()?.to_string(),

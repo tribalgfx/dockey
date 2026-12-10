@@ -99,7 +99,7 @@ function renderMenu({ title, icon, items }) {
 
 // ----------------------------------------------------------- instellingen --
 
-const THEMES = ['auto', 'rookglas', 'glas', 'zwart', 'wit', 'middernacht', 'contrast'];
+const THEMES = ['auto', 'rookglas', 'glas', 'zwart', 'wit', 'middernacht', 'gloed', 'oceaan', 'bos', 'bloesem', 'zand', 'contrast'];
 const STYLES = ['dockey', 'fluent', 'cupertino', 'adwaita', 'breeze'];
 const WIDGETS = ['media', 'weather', 'system', 'network', 'tray', 'volume', 'battery', 'agenda', 'clock'];
 
