@@ -1,7 +1,7 @@
 //! Instellingen: opgeslagen als JSON in %APPDATA%\Dockey\config.json.
 
 use serde::{Deserialize, Serialize};
-use std::{fs, path::PathBuf};
+use std::{fs, path::Path, path::PathBuf};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
@@ -239,18 +239,26 @@ impl Config {
     }
 
     pub fn load() -> Self {
-        let path = data_dir().join("config.json");
-        let Ok(text) = fs::read_to_string(&path) else { return Self::default() };
-        match Self::parse(&text) {
-            Ok(cfg) => cfg,
-            Err(e) => {
-                // Onleesbaar (bijv. half geschreven): bewaren, zodat de volgende
-                // keer opslaan de oude instellingen niet zomaar wegvaagt.
-                let _ = fs::copy(&path, data_dir().join("config.onleesbaar.json"));
-                crate::util::log(&format!("config.json onleesbaar ({e}); kopie in config.onleesbaar.json, standaardinstellingen gebruikt"));
-                Self::default()
-            }
+        Self::read(&data_dir()).unwrap_or_else(|e| {
+            crate::util::log(&format!("config.json onleesbaar ({e}); kopie in config.onleesbaar.json, standaardinstellingen gebruikt"));
+            Self::default()
+        })
+    }
+
+    /// config.json uit `dir`; ontbreekt het, dan de standaard. Is het onleesbaar
+    /// (half geschreven, UTF-16 uit PowerShell 5.1, vergrendeld), dan eerst een
+    /// kopie, zodat de volgende keer opslaan de oude instellingen niet zomaar wegvaagt.
+    fn read(dir: &Path) -> Result<Self, String> {
+        let path = dir.join("config.json");
+        let result = match fs::read_to_string(&path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
+            Err(e) => Err(e.to_string()),
+            Ok(text) => Self::parse(&text).map_err(|e| e.to_string()),
+        };
+        if result.is_err() {
+            let _ = fs::copy(&path, dir.join("config.onleesbaar.json"));
         }
+        result
     }
 
     /// Schrijft eerst naar een tijdelijk bestand en zet dat dan op zijn plek:
@@ -311,6 +319,21 @@ mod tests {
     fn bom_ervoor_is_geen_fout() {
         let cfg = Config::parse("\u{feff}{\"position\": \"left\", \"style\": \"fluent\"}").unwrap();
         assert_eq!((cfg.position.as_str(), cfg.style.as_str()), ("left", "fluent"));
+    }
+
+    #[test]
+    fn onleesbaar_bestand_wordt_bewaard() {
+        let dir = std::env::temp_dir().join(format!("dockey-test-config-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // Ontbreekt: gewoon de standaard, geen kopie.
+        assert!(Config::read(&dir).is_ok());
+        assert!(!dir.join("config.onleesbaar.json").exists());
+        // UTF-16, zoals Out-File in PowerShell 5.1 schrijft: geen UTF-8, dus niet te lezen.
+        let utf16: Vec<u8> = [0xFF, 0xFE].into_iter().chain("{\"position\": \"left\"}".encode_utf16().flat_map(u16::to_le_bytes)).collect();
+        std::fs::write(dir.join("config.json"), &utf16).unwrap();
+        assert!(Config::read(&dir).is_err());
+        assert_eq!(std::fs::read(dir.join("config.onleesbaar.json")).unwrap(), utf16);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

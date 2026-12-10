@@ -27,8 +27,17 @@ fn get(url: &str, insecure: bool) -> Result<ureq::Response, String> {
         .build();
     agent.get(url).call().map_err(|e| match e {
         ureq::Error::Status(code, _) => format!("ERR_HTTP:{code}"),
-        other => other.to_string(),
+        ureq::Error::Transport(t) => transport_error(&t),
     })
+}
+
+/// De fout zonder het adres: daar kan een geheime agendalink in staan, en de
+/// melding staat zichtbaar in de agenda en in tooltips.
+fn transport_error(t: &ureq::Transport) -> String {
+    match std::error::Error::source(t) {
+        Some(cause) => format!("{}: {cause}", t.kind()),
+        None => t.kind().to_string(),
+    }
 }
 
 /// Het hele antwoord, of `ERR_TOO_LARGE` als het groter is dan MAX_BYTES (een
@@ -65,4 +74,14 @@ pub fn fetch_image(url: &str, insecure: bool) -> Result<String, String> {
         return Err("ERR_NOT_IMAGE".into());
     };
     Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn fout_zonder_adres() {
+        // Poort 1 op deze pc: verbinding geweigerd, zonder netwerk nodig.
+        let err = super::fetch("http://127.0.0.1:1/private-geheim/basic.ics", false).unwrap_err();
+        assert!(!err.contains("geheim") && !err.contains("127.0.0.1"), "{err}");
+    }
 }

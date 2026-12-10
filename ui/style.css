@@ -146,19 +146,20 @@ html[data-theme="oceaan"] {
   --card: rgba(120, 220, 255, .07); --thumb: rgba(120, 220, 255, .26); --danger: #ff9ba8; --warn: #ffd68a;
 }
 html[data-theme="bloesem"] {
-  --bg: linear-gradient(120deg, rgba(255, 234, 241, .95), rgba(244, 226, 255, .95)); --bg-solid: #fdeef4;
-  --bg-max: linear-gradient(120deg, #ffeaf1, #f4e2ff); --panel: #fff5f9;
-  --border: rgba(160, 40, 100, .1); --ring: rgba(120, 20, 70, .07); --drop: 0 2px 6px rgba(120, 20, 70, .14);
-  --ink: #3a1a2c; --ink-2: rgba(58, 26, 44, .62); --accent: #d42a72;
-  --hover: rgba(200, 40, 110, .08); --pressed: rgba(200, 40, 110, .14); --line: rgba(160, 40, 100, .14);
-  --card: rgba(200, 40, 110, .05); --thumb: #fff; --danger: #c62828; --warn: #9a5b00;
+  --bg: linear-gradient(120deg, rgba(246, 188, 212, .95), rgba(214, 190, 246, .95)); --bg-solid: #f2c4da;
+  --bg-max: linear-gradient(120deg, #f6bcd4, #d6bef6); --panel: #f9dcea;
+  --border: rgba(150, 30, 90, .14); --ring: rgba(120, 20, 70, .12); --drop: 0 2px 6px rgba(120, 20, 70, .2);
+  --ink: #33142a; --ink-2: rgba(51, 20, 42, .68); --accent: #b3155c;
+  --hover: rgba(150, 20, 90, .1); --pressed: rgba(150, 20, 90, .17); --line: rgba(150, 30, 90, .18);
+  --card: rgba(255, 255, 255, .4); --thumb: #fff; --danger: #b71c1c; --warn: #8a4f00;
 }
 html[data-theme="zand"] {
-  --bg: rgba(244, 236, 222, .96); --bg-solid: #f4ecde; --bg-max: #efe6d6; --panel: #faf5ec;
-  --border: rgba(90, 60, 20, .1); --ring: rgba(60, 40, 10, .07); --drop: 0 2px 6px rgba(60, 40, 10, .14);
-  --ink: #3b2f22; --ink-2: rgba(59, 47, 34, .62); --accent: #c0562a;
-  --hover: rgba(120, 80, 30, .08); --pressed: rgba(120, 80, 30, .14); --line: rgba(90, 60, 20, .13);
-  --card: rgba(120, 80, 30, .05); --thumb: #fff; --danger: #b3261e; --warn: #8a5300;
+  --bg: linear-gradient(120deg, rgba(236, 216, 178, .96), rgba(220, 190, 144, .96)); --bg-solid: #e6cfa6;
+  --bg-max: linear-gradient(120deg, #ecd8b2, #dcbe90); --panel: #f2e4cb;
+  --border: rgba(90, 55, 15, .14); --ring: rgba(60, 40, 10, .12); --drop: 0 2px 6px rgba(60, 40, 10, .2);
+  --ink: #33261a; --ink-2: rgba(51, 38, 26, .7); --accent: #9c3f14;
+  --hover: rgba(100, 60, 15, .1); --pressed: rgba(100, 60, 15, .17); --line: rgba(90, 55, 15, .18);
+  --card: rgba(255, 255, 255, .35); --thumb: #fff; --danger: #a4231b; --warn: #7a4600;
 }
 /* Glas met echte vervaging (acrylic, zie backdrop.rs). Windows vervaagt het
    bureaublad achter de balk en het paneel en rondt die vlakken af met een vaste

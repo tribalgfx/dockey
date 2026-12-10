@@ -32,9 +32,9 @@ jobs:
       - name: Testen
         run: cargo test --locked
 
-      - name: iCal-tests
+      - name: Tests van de interface
         working-directory: .
-        run: node --test tests/ical.test.mjs
+        run: node --test tests/ical.test.mjs tests/widgets.test.mjs
 
       - uses: actions/upload-artifact@v7
         with:
