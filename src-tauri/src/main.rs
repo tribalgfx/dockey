@@ -1029,17 +1029,24 @@ fn refresh_tray_menu(app: &AppHandle) {
 }
 
 /// Een minuut na het starten en daarna eens per dag: is er een nieuwe versie?
+/// Mislukt de controle (bijv. nog geen netwerk na het opstarten), dan over een uur opnieuw.
 fn update_thread(app: AppHandle) {
+    const HOUR: u64 = 60 * 60;
     std::thread::sleep(Duration::from_secs(60));
     loop {
         let enabled = app.state::<AppState>().config.lock().unwrap().update_check;
-        if enabled {
-            match update::check() {
-                Ok(found) => set_update(&app, found),
-                Err(e) => util::log(&format!("updatecontrole mislukt: {e}")),
+        let wait = match enabled.then(update::check) {
+            Some(Err(e)) => {
+                util::log(&format!("updatecontrole mislukt: {e}"));
+                HOUR
             }
-        }
-        std::thread::sleep(Duration::from_secs(24 * 60 * 60));
+            Some(Ok(found)) => {
+                set_update(&app, found);
+                24 * HOUR
+            }
+            None => 24 * HOUR,
+        };
+        std::thread::sleep(Duration::from_secs(wait));
     }
 }
 

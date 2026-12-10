@@ -163,6 +163,8 @@ pub fn download_and_start(release: &Release) -> Result<(), String> {
     }
 
     let dir = std::env::temp_dir().join("Dockey-update");
+    // Installers van eerdere updates zijn klaar; anders blijft er per update ~3,4 MB staan.
+    let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::create_dir_all(&dir);
     let path = dir.join(&release.name);
     std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
