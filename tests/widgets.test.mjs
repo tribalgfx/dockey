@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 // i18n.js leest bij het laden de taal van de browser; Node 20 kent geen navigator.
 globalThis.navigator ??= { language: 'en' };
-const { parseStatus } = await import('../ui/widgets.js');
+const { parseStatus, effectiveOrder } = await import('../ui/widgets.js');
 
 const BASE = 'https://server.voorbeeld/status.json';
 const status = (fields) => JSON.stringify({ status: 'ok', text: 'Alles in orde', ...fields });
@@ -28,4 +28,13 @@ test('ander formaat wordt geweigerd', () => {
   assert.throws(() => parseStatus('geen json', BASE));
   assert.throws(() => parseStatus(JSON.stringify({ status: 'misschien', text: 'x' }), BASE));
   assert.throws(() => parseStatus(JSON.stringify({ status: 'ok' }), BASE));
+});
+
+test('nieuwe widget in een gesleepte volgorde', () => {
+  // Systeemvak naar het eind gesleept, nog zonder wifi: wifi komt vóór volume, niet achter het systeemvak.
+  const widgetOrder = ['media', 'custom:a', 'agenda', 'system', 'network', 'weather', 'volume', 'battery', 'clock', 'tray'];
+  const order = effectiveOrder({ widgetOrder, customWidgets: [{ id: 'a' }, { id: 'b' }] });
+  assert.deepEqual(order, ['media', 'custom:a', 'custom:b', 'agenda', 'system', 'network', 'weather', 'wifi', 'volume', 'battery', 'clock', 'tray']);
+  // Zonder eigen volgorde: de standaardvolgorde.
+  assert.deepEqual(effectiveOrder({ customWidgets: [] }), ['media', 'weather', 'system', 'network', 'tray', 'wifi', 'volume', 'battery', 'agenda', 'clock']);
 });

@@ -79,15 +79,18 @@ function defaultOrder(config) {
   return [...BUILTIN.slice(0, at), ...customs, ...BUILTIN.slice(at)];
 }
 
-/** De volgorde zoals de gebruiker die sleepte; nieuwe widgets komen direct na
- *  hun voorganger uit de standaardvolgorde. Bevat alle widgets, ook uitgezette. */
+/** De volgorde zoals de gebruiker die sleepte. Een nieuwe ingebouwde widget komt
+ *  direct vóór zijn opvolger uit de standaardvolgorde (wifi vóór volume, ook als
+ *  het systeemvak naar het eind is gesleept); een nieuwe eigen widget direct na
+ *  zijn voorganger. Bevat alle widgets, ook uitgezette. */
 export function effectiveOrder(config) {
   const known = defaultOrder(config);
   const order = (config.widgetOrder ?? []).filter((key, i, all) => known.includes(key) && all.indexOf(key) === i);
   known.forEach((key, i) => {
     if (order.includes(key)) return;
+    const next = key.startsWith('custom:') ? null : known.slice(i + 1).find((n) => order.includes(n));
     const prev = known.slice(0, i).reverse().find((p) => order.includes(p));
-    order.splice(prev ? order.indexOf(prev) + 1 : 0, 0, key);
+    order.splice(next ? order.indexOf(next) : prev ? order.indexOf(prev) + 1 : 0, 0, key);
   });
   return order;
 }

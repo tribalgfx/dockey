@@ -501,7 +501,7 @@ html[data-size="s"] .network .two .sub { display: flex; }
 .weather { gap: 5px; }
 .weather .emoji { font-size: 1.4em; line-height: 1; }
 .weather .main { font-weight: 600; }
-.clock .main { font-family: var(--display); font-weight: 600; font-size: 1.08em; letter-spacing: .01em; }
+.clock .main { font-family: var(--display); font-weight: 600; letter-spacing: .01em; }
 /* Systeemvak */
 .tray { gap: 1px; padding: 0 5px; }
 .tray-icons { display: flex; align-items: center; gap: 1px; }
@@ -561,7 +561,6 @@ html[data-orient="v"] .media .ctl { margin: 0; }
 html[data-orient="v"] .system .spark { width: 32px; height: 14px; }
 html[data-orient="v"] .system .two, html[data-orient="v"] .network .two { min-width: 0; }
 html[data-orient="v"] .network svg { width: 9px; height: 9px; }
-html[data-orient="v"] .clock .main { font-size: 1em; }
 
 /* ------------------------------------------------------------- paneel -- */
 .popup-page { font-size: 13px; }
