@@ -78,7 +78,7 @@ function create() {
         ]
       : [],
     taskbar: 'hidden', reserveSpace: true, expandOnMaximize: true, autostart: false, clock24: true, showSeconds: false,
-    widgets: { media: true, weather: true, system: true, network: params.has('net'), volume: true, battery: true, agenda: true, tray: true, clock: true },
+    widgets: { media: true, weather: true, system: true, network: params.has('net'), wifi: true, volume: true, battery: true, agenda: true, tray: true, clock: true },
     weather: { place: 'Utrecht', lat: 52.09, lon: 5.12 },
     pinned: ['explorer.exe', 'browser.exe', 'firefox.exe', 'code.exe', 'terminal.exe', 'muziek.exe'].map((exe) => {
       const key = Object.keys(apps).find((k) => k.endsWith(exe));
@@ -121,7 +121,7 @@ function create() {
   const pushShell = () => bus.emit('shell', snapshot());
   const pushConfig = () => bus.emit('config', structuredClone(config));
 
-  const stats = { cpu: 18, ram: 61, ramUsedGb: 9.8, ramTotalGb: 16, battery: 82, charging: true, down: 2.4e6, up: 2.1e5, volume: 0.46, muted: false };
+  const stats = { cpu: 18, ram: 61, ramUsedGb: 9.8, ramTotalGb: 16, battery: 82, charging: true, down: 2.4e6, up: 2.1e5, volume: 0.46, muted: false, net: { wifi: true, bars: 4, internet: true, name: 'Thuis' } };
   const media = {
     title: 'Nachtrit', artist: 'De Voorbeeldband', playing: true,
     position: 74, duration: 213, at: Date.now(), seek: true, shuffle: false, repeat: 'none', app: 'Spotify.exe',

@@ -5,6 +5,7 @@
 const nl = {
   // Balkmenu en app-menu
   'menu.settings': 'Instellingen',
+  'menu.windowsSettings': 'Windows-instellingen',
   'menu.taskManager': 'Taakbeheer',
   'menu.taskView': 'Taakweergave',
   'menu.showDesktop': 'Bureaublad tonen',
@@ -32,6 +33,8 @@ const nl = {
   'weather.tip': (place, text, temp) => `${place}: ${text}, ${temp} °C\nKlik voor de komende dagen`,
   'system.tip': (cpu, used, total) => `Processor ${cpu}% · geheugen ${used} van ${total} GB\nKlik voor Taakbeheer`,
   'network.tip': (down, up) => `Download ${down} · upload ${up}`,
+  'wifi.tip': (n) =>
+    `${!n ? 'Geen verbinding' : `${n.wifi ? `Wifi ${n.name} · signaal ${n.bars} van 5` : `Kabel ${n.name}`}${n.internet ? '' : ' · geen internet'}`}\nKlik: netwerken · rechtsklik: netwerkinstellingen`,
   'volume.off': 'uit',
   'volume.tip': (pct, muted) => `Volume ${pct}%${muted ? ' (gedempt)' : ''}\nScrollen: harder/zachter · middelste knop: dempen · klik: snelle instellingen`,
   'battery.tip': (pct, charging) => `Accu ${pct}%${charging ? ' · aan de lader' : ''}`,
@@ -144,6 +147,7 @@ const nl = {
   'widget.weather': 'Weer',
   'widget.system': 'Systeem',
   'widget.network': 'Netwerk',
+  'widget.wifi': 'Wifi',
   'widget.tray': 'Systeemvak',
   'widget.volume': 'Volume',
   'widget.battery': 'Accu',
@@ -279,6 +283,7 @@ const nl = {
 
 const en = {
   'menu.settings': 'Settings',
+  'menu.windowsSettings': 'Windows settings',
   'menu.taskManager': 'Task Manager',
   'menu.taskView': 'Task view',
   'menu.showDesktop': 'Show desktop',
@@ -305,6 +310,8 @@ const en = {
   'weather.tip': (place, text, temp) => `${place}: ${text}, ${temp} °C\nClick for the coming days`,
   'system.tip': (cpu, used, total) => `Processor ${cpu}% · memory ${used} of ${total} GB\nClick for Task Manager`,
   'network.tip': (down, up) => `Download ${down} · upload ${up}`,
+  'wifi.tip': (n) =>
+    `${!n ? 'No connection' : `${n.wifi ? `Wi-Fi ${n.name} · signal ${n.bars} of 5` : `Ethernet ${n.name}`}${n.internet ? '' : ' · no internet'}`}\nClick: networks · right-click: network settings`,
   'volume.off': 'off',
   'volume.tip': (pct, muted) => `Volume ${pct}%${muted ? ' (muted)' : ''}\nScroll: louder/softer · middle button: mute · click: quick settings`,
   'battery.tip': (pct, charging) => `Battery ${pct}%${charging ? ' · charging' : ''}`,
@@ -414,6 +421,7 @@ const en = {
   'widget.weather': 'Weather',
   'widget.system': 'System',
   'widget.network': 'Network',
+  'widget.wifi': 'Wi-Fi',
   'widget.tray': 'Tray',
   'widget.volume': 'Volume',
   'widget.battery': 'Battery',

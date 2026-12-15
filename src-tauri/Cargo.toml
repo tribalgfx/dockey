@@ -30,6 +30,7 @@ version = "0.62"
 features = [
   "Foundation",
   "Media_Control",
+  "Networking_Connectivity",
   "Win32_Globalization",
   "Storage_Streams",
   "Win32_Foundation",

@@ -101,7 +101,7 @@ function renderMenu({ title, icon, items }) {
 
 const THEMES = ['auto', 'rookglas', 'glas', 'zwart', 'wit', 'middernacht', 'gloed', 'oceaan', 'bos', 'bloesem', 'zand', 'contrast'];
 const STYLES = ['dockey', 'fluent', 'cupertino', 'adwaita', 'breeze'];
-const WIDGETS = ['media', 'weather', 'system', 'network', 'tray', 'volume', 'battery', 'agenda', 'clock'];
+const WIDGETS = ['media', 'weather', 'system', 'network', 'tray', 'wifi', 'volume', 'battery', 'agenda', 'clock'];
 
 async function save(change) {
   change(config);

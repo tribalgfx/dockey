@@ -30,7 +30,7 @@ sight.
   Position and shape → Bar on all displays), with Start, the apps and the clock. Each
   bar then shows the windows on its own display; pinned apps are on every bar.
 - **Widgets**: now playing with album art and controls, weather (click for the
-  coming hours and days), CPU graph and memory, network speed, volume,
+  coming hours and days), CPU graph and memory, network speed, Wi-Fi, volume,
   battery, calendar and a clock with a month view (including week numbers),
   plus [custom widgets](#custom-widgets) and status widgets for your own
   services.
@@ -79,8 +79,9 @@ sight.
 | Middle click or Shift+click on an app | New window |
 | Right-click an app | Menu: windows, pin/unpin, move, close |
 | Button with the dot grid | Windows Start menu |
-| Right-click an empty spot or the dot grid | Settings, Task Manager, Task view, exit |
+| Right-click an empty spot or the dot grid | Settings, Windows settings, Task Manager, Task view, exit |
 | Click the clock | Calendar, with a button to the notification centre |
+| Click Wi-Fi | Available networks; right-click opens the network settings |
 | Scroll on volume | Louder/quieter; middle click mutes; a click opens Quick Settings |
 | Click CPU/RAM | Task Manager |
 | Click the weather | Now, the coming hours and seven days |

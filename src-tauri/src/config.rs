@@ -10,6 +10,7 @@ pub struct Widgets {
     pub weather: bool,
     pub system: bool,
     pub network: bool,
+    pub wifi: bool,
     pub volume: bool,
     pub battery: bool,
     pub agenda: bool,
@@ -19,7 +20,7 @@ pub struct Widgets {
 
 impl Default for Widgets {
     fn default() -> Self {
-        Self { media: true, weather: false, system: true, network: false, volume: true, battery: true, agenda: true, tray: true, clock: true }
+        Self { media: true, weather: false, system: true, network: false, wifi: true, volume: true, battery: true, agenda: true, tray: true, clock: true }
     }
 }
 

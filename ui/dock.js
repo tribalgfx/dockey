@@ -1,6 +1,6 @@
 import { invoke, listen, emit, el, applyLook, setAcrylicSupport, setSystemLook, trackBackdrop } from './api.js';
 import { t, locale, setSystemLanguage, errorText } from './i18n.js';
-import { glyph, batteryGlyph } from './glyphs.js';
+import { glyph, batteryGlyph, wifiGlyph } from './glyphs.js';
 import { renderTemplate, parseStatus, effectiveOrder, mergeOrder, inNotch } from './widgets.js';
 import { loadCalendar, upcoming, eventsOnDay, startOfDay, addDays, fmtTime, fmtWhen } from './agenda.js';
 import { currentWeather } from './weather.js';
@@ -52,6 +52,7 @@ const dockMenu = () => ({
   items: [
     ...(state.update ? [{ label: t('update.menu', state.update.version), icon: 'down', bold: true, emit: 'open-update' }, { sep: true }] : []),
     { label: t('menu.settings'), icon: 'gear', emit: 'open-settings' },
+    { label: t('menu.windowsSettings'), icon: 'windows', action: { cmd: 'launch', args: { target: 'ms-settings:' } } },
     { label: t('menu.taskManager'), icon: 'chart', action: { cmd: 'launch', args: { target: 'taskmgr.exe' } } },
     { label: t('menu.taskView'), icon: 'windows', action: { cmd: 'send_keys', args: { name: 'taskview' } } },
     { label: t('menu.showDesktop'), icon: 'desktop', action: { cmd: 'send_keys', args: { name: 'desktop' } } },
@@ -442,6 +443,28 @@ const builders = {
         d.textContent = fmtRate(s.down, vertical());
         u.textContent = fmtRate(s.up, vertical());
         root.title = t('network.tip', fmtRate(s.down), fmtRate(s.up));
+      },
+    };
+  },
+
+  // Zoals in de Windows-taakbalk: klik = netwerken kiezen, rechtsklik = instellingen.
+  wifi() {
+    const root = el('button', 'w click wifi', '<span class="ico"></span>');
+    const ico = root.querySelector('.ico');
+    root.addEventListener('click', () => invoke('launch', { target: 'ms-availablenetworks:' }));
+    root.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      invoke('launch', { target: 'ms-settings:network' });
+    });
+    return {
+      root,
+      update() {
+        const s = state.stats;
+        if (!s) return;
+        const n = s.net;
+        ico.innerHTML = !n?.internet ? glyph.offline : n.wifi ? wifiGlyph(n.bars) : glyph.desktop;
+        root.title = t('wifi.tip', n);
       },
     };
   },
@@ -896,7 +919,7 @@ function setStats(stats) {
   state.stats = stats;
   state.cpu.push(stats.cpu);
   if (state.cpu.length > 30) state.cpu.shift();
-  update('system', 'network', 'volume', 'battery');
+  update('system', 'network', 'wifi', 'volume', 'battery');
 }
 
 const start = $('#start');

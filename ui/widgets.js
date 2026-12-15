@@ -70,7 +70,7 @@ export function parseStatus(text, url) {
 
 // ------------------------------------------------------------- volgorde --
 
-const BUILTIN = ['media', 'weather', 'system', 'network', 'tray', 'volume', 'battery', 'agenda', 'clock'];
+const BUILTIN = ['media', 'weather', 'system', 'network', 'tray', 'wifi', 'volume', 'battery', 'agenda', 'clock'];
 
 /** Standaardvolgorde: eigen widgets tussen de systeemwidgets en systeemvak/volume/klok. */
 function defaultOrder(config) {

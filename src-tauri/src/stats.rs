@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 use std::time::Instant;
+use windows::Networking::Connectivity::{NetworkConnectivityLevel, NetworkInformation};
 use windows::Win32::Foundation::FILETIME;
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
@@ -29,6 +30,33 @@ pub struct Stats {
     /// 0–1; None als er geen audioapparaat is.
     pub volume: Option<f32>,
     pub muted: bool,
+    /// De verbinding die Windows voor internet gebruikt; None = geen verbinding.
+    pub net: Option<Net>,
+}
+
+#[derive(Serialize, Clone, PartialEq, Debug)]
+pub struct Net {
+    pub wifi: bool,
+    /// Wifi-signaal, 0–5 streepjes.
+    pub bars: u8,
+    /// false: wel verbonden, maar zonder (volledig) internet.
+    pub internet: bool,
+    pub name: String,
+}
+
+/// Via WinRT en niet de WLAN-API: die vraagt sinds Windows 11 24H2 om locatietoegang.
+fn net_link() -> Option<Net> {
+    let p = NetworkInformation::GetInternetConnectionProfile().ok()?;
+    let level = p.GetNetworkConnectivityLevel().ok()?;
+    if level == NetworkConnectivityLevel::None {
+        return None;
+    }
+    Some(Net {
+        wifi: p.IsWlanConnectionProfile().unwrap_or(false),
+        bars: p.GetSignalBars().and_then(|b| b.Value()).unwrap_or(0),
+        internet: level == NetworkConnectivityLevel::InternetAccess,
+        name: p.ProfileName().map(|n| n.to_string()).unwrap_or_default(),
+    })
 }
 
 fn ft(t: FILETIME) -> u64 {
@@ -135,6 +163,7 @@ impl Sampler {
             }
             self.net = Some((rx, tx, now));
         }
+        s.net = net_link();
 
         if let Ok(vol) = endpoint_volume() {
             unsafe {

@@ -30,7 +30,7 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
   toont dan de vensters op zijn eigen scherm; vastgemaakte apps staan op elke
   balk.
 - **Widgets**: nu-speelt met albumhoes en knoppen, weer (klik voor de
-  komende uren en dagen), CPU-grafiek en geheugen, netwerksnelheid, volume,
+  komende uren en dagen), CPU-grafiek en geheugen, netwerksnelheid, wifi, volume,
   accu, agenda en klok met kalender (incl. weeknummers), plus
   [eigen widgets](#eigen-widgets) en statuswidgets voor je eigen diensten.
 - **Systeemvak**: de pictogrammen van apps (OneDrive, Discord, Steam, …)
@@ -79,8 +79,9 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
 | Middelste muisknop of Shift+klik op een app | Nieuw venster |
 | Rechtsklik op een app | Menu: vensters, vastmaken/losmaken, verplaatsen, sluiten |
 | Knop met het puntenraster | Startmenu van Windows |
-| Rechtsklik op een lege plek of het puntenraster | Instellingen, Taakbeheer, Taakweergave, afsluiten |
+| Rechtsklik op een lege plek of het puntenraster | Instellingen, Windows-instellingen, Taakbeheer, Taakweergave, afsluiten |
 | Klik op de klok | Kalender, met knop naar het meldingencentrum |
+| Klik op wifi | Beschikbare netwerken; rechtsklik opent de netwerkinstellingen |
 | Scrollen op volume | Harder/zachter; middelste knop dempt; klik opent de snelle instellingen |
 | Klik op CPU/RAM | Taakbeheer |
 | Klik op het weer | Nu, de komende uren en zeven dagen |
