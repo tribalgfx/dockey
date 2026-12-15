@@ -49,7 +49,7 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
   De transparantie van de balk stel je in met een schuifregelaar (Instellingen →
   Uiterlijk).
 - **Notch**: een zwart paneel midden bovenaan het scherm, naast de balk in
-  elke vorm (zet je aan bij Instellingen → Widgets). Het blijft een smal lipje
+  elke vorm (zet je aan bij Instellingen → Notch). Het blijft een smal lipje
   tot de muis er komt en klapt dan uit met grote kaarten: mediabediening met
   albumhoes, de komende week van je agenda, het weer en je eigen widgets. Je
   kiest welke widgets in de notch staan; die gaan dan uit de balk. De notch
@@ -87,7 +87,7 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
 | Klik op het weer | Nu, de komende uren en zeven dagen |
 | Klik op ^ (systeemvak) | De overige pictogrammen; "Kiezen wat in de balk staat" zet ze vast |
 | Klik op een eigen widget | Het adres dat erbij hoort (bij een statuswidget: de link uit het antwoord) |
-| Widget vastpakken en slepen | Volgorde van de widgets veranderen (Instellingen → Widgets → Standaardvolgorde zet hem terug) |
+| Widget vastpakken en slepen | Volgorde van de widgets veranderen (ook in Instellingen → Widgets, aan het greepje; Standaardvolgorde zet hem terug) |
 | App vastpakken en slepen | Volgorde van de apps veranderen: vastgemaakte apps onderling (blijft bewaard), open apps onderling (tot Dockey herstart) |
 | Stipje op het puntenraster | Er is een nieuwe versie: rechtsklik op de balk → Bijwerken naar versie … |
 
@@ -98,7 +98,7 @@ Windows-taakbalk.
 
 ## Eigen widgets
 
-Via Instellingen → Eigen widgets voeg je zelf widgets toe:
+Via Instellingen → Widgets → Eigen widgets voeg je zelf widgets toe:
 
 - **Statuswidget**: een adres dat het statusformaat hieronder teruggeeft, zoals
   een dashboard of een eigen script op je server. Geeft het antwoord een icoon,
@@ -144,7 +144,7 @@ als niet bereikbaar.
 
 ## Agenda's koppelen
 
-Via Instellingen → Agenda's koppel je een of meer agenda's met hun iCal-link.
+Via Instellingen → Widgets → Agenda (klik erop om open te klappen) koppel je een of meer agenda's met hun iCal-link.
 Dat werkt met vrijwel elke dienst; in de instellingen staat per dienst waar je
 de link vindt:
 
@@ -221,6 +221,10 @@ blijven 90 dagen staan.
   - Draaide je Dockey als los `dockey.exe`: zodra de geïnstalleerde Dockey
     start, wijst "Starten met Windows" naar de nieuwe plek. Het losse bestand
     kun je daarna weggooien; je instellingen blijven gewoon staan.
+- **Naar een andere pc**: Instellingen → Algemeen → Back-up → **Exporteren…**
+  zet alle instellingen in één bestand; **Importeren…** op de andere pc leest
+  het in en past het meteen toe. Een geheime agendalink staat ook in dat
+  bestand, dus houd het voor jezelf.
 - **Verwijderen**: via Instellingen → Apps → Geïnstalleerde apps → Dockey.
   Dockey sluit eerst netjes af, "Starten met Windows" wordt weggehaald, en je
   kiest of je instellingen (in `%APPDATA%\Dockey`, ook de agenda-links) ook

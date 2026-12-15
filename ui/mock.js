@@ -253,6 +253,8 @@ function create() {
   const commands = {
     get_initial: () => ({ monitor: params.has('extra') ? MONITOR.replace('1', '2') : MONITOR, mainDock: !params.has('extra'), config: structuredClone(config), shell: snapshot(), stats: { ...stats }, media: { ...media }, look: { light: params.has('light'), accent: params.get('accent') ?? '#0078d4' }, version: '0.2.0', update: mockUpdate }),
     check_update: async () => ({ update: mockUpdate, current: '0.2.0' }),
+    export_config: async () => true,
+    import_config: async () => true,
     install_update: async () => {
       await new Promise((r) => setTimeout(r, 800));
       if (params.has('updatefout')) throw 'ERR_UPDATE_HASH';

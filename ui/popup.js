@@ -1,7 +1,7 @@
 import { invoke, listen, emit, el, applyLook, setAcrylicSupport, setSystemLook, trackBackdrop } from './api.js';
 import { t, locale, language, setSystemLanguage, errorText } from './i18n.js';
 import { glyph, wifiGlyph, batteryGlyph } from './glyphs.js';
-import { renderTemplate, parseStatus, newId, inNotch, NOTCH_WIDGETS } from './widgets.js';
+import { renderTemplate, parseStatus, newId, inNotch, NOTCH_WIDGETS, effectiveOrder, mergeOrder } from './widgets.js';
 import { describe, forecast, deg } from './weather.js';
 import { CAL_COLORS, icalUrl, loadCalendar, eventsOnDay, upcoming, startOfDay, addDays, fmtTime, fmtWhen } from './agenda.js';
 
@@ -21,7 +21,7 @@ trackBackdrop(panel);
 /** Meldt de gemeten grootte; de backend plaatst en toont daarna het venster.
  *  (Geen requestAnimationFrame: die loopt niet zolang het venster verborgen is.)
  *  Levert meten niets op, dan een veilige standaardmaat per soort paneel. */
-const FALLBACK = { menu: [268, 320], settings: [680, 560], calendar: [292, 380], update: [340, 320], quick: [300, 280] };
+const FALLBACK = { menu: [268, 320], settings: [740, 640], calendar: [292, 380], update: [340, 320], quick: [300, 280] };
 function ready() {
   const [w, h] = FALLBACK[current?.kind] ?? FALLBACK.menu;
   return invoke('popup_ready', { width: (panel.offsetWidth || w) + 24, height: (panel.offsetHeight || h) + 24 });
@@ -281,22 +281,9 @@ async function testAndAdd(note) {
   }
 }
 
+/** Knoppen en formulier om een eigen widget toe te voegen (de widgets zelf staan in de lijst). */
 function customSection() {
   const box = el('div', 'customs');
-  for (const cw of config.customWidgets ?? []) {
-    const row = el('div', 'custom-row');
-    const label = el('div');
-    label.textContent = cw.name || (cw.kind === 'status' ? t('status.name') : t('custom.name'));
-    const hint = el('span', 'hint');
-    hint.textContent = cw.url;
-    label.append(hint);
-    const del = el('button', 'icon-btn', glyph.close);
-    del.title = t('custom.remove', label.firstChild.textContent);
-    del.addEventListener('click', () => save((c) => (c.customWidgets = c.customWidgets.filter((x) => x.id !== cw.id))));
-    row.append(label, del);
-    box.append(row);
-  }
-
   if (!customForm) {
     const actions = el('div', 'actions');
     for (const [kind, text] of [['status', t('status.add')], ['json', t('custom.add')]]) {
@@ -483,13 +470,13 @@ function calendarSection() {
 // Onderdelen in de zijbalk: [id, icoon, titel, inhoud].
 const PAGES = [
   ['look', 'palette', 'group.look', lookPage],
-  ['place', 'dock', 'group.place', placePage],
+  ['place', 'dock', 'group.bar', barPage],
   ['widgets', 'widgets', 'group.widgets', widgetsPage],
-  ['custom', 'code', 'group.custom', customPage],
-  ['calendars', 'calendar', 'group.calendars', calendarsPage],
-  ['windows', 'windows', 'group.windows', windowsPage],
+  ['notch', 'notch', 'group.notch', notchPage],
   ['general', 'gear', 'group.general', generalPage],
 ];
+/** Oude onderdelen die nu op een andere pagina staan (bijv. "Agenda koppelen"). */
+const PAGE_ALIAS = { calendars: 'widgets', custom: 'widgets', windows: 'place' };
 let settingsPage = 'look';
 
 /** Splitst een selectorlijst op komma's die niet tussen haakjes staan. */
@@ -647,7 +634,7 @@ function idle(node, on) {
   return node;
 }
 
-function placePage() {
+function barPage() {
   // "Apps per scherm" doet alleen iets met een balk op elk scherm.
   const perMonitor = idle(
     field(t('perMonitor.label'), toggle(() => config.appsPerMonitor !== false, (c, v) => (c.appsPerMonitor = v)), t('perMonitor.hint')),
@@ -666,6 +653,12 @@ function placePage() {
       field(t('monitors.label'), toggle(() => config.allMonitors, (c, v) => (c.allMonitors = v)), t('monitors.hint')),
       perMonitor,
     ),
+    group(
+      t('group.windows'),
+      field(t('taskbar.label'), seg('taskbar', ['hidden', 'autohide', 'none'].map((v) => [v, t(`taskbar.${v}`)])), t('taskbar.hint'), true),
+      field(t('reserve.label'), toggle(() => config.reserveSpace, (c, v) => (c.reserveSpace = v)), t('reserve.hint')),
+      field(t('previews.label'), toggle(() => config.previews !== false, (c, v) => (c.previews = v)), t('previews.hint')),
+    ),
   ];
 }
 
@@ -678,50 +671,23 @@ function checkItem(label, on, change) {
   return b;
 }
 
-function widgetsPage() {
-  // Een widget in de notch staat niet in de balk: hier dan grijs.
-  const checks = el('div', 'checks');
-  for (const key of WIDGETS) {
-    const b = checkItem(t(`widget.${key}`), !!config.widgets[key], (c) => (c.widgets[key] = !c.widgets[key]));
-    checks.append(idle(b, inNotch(config, key)));
-  }
-  const shown = group(null, checks);
-  shown.append(orderHint());
+// ------------------------------------------------------------- widgets --
 
-  // De notch: aan/uit en welke widgets erin staan.
-  const notchChecks = el('div', 'checks');
-  for (const key of [...NOTCH_WIDGETS, ...config.customWidgets.map((cw) => `custom:${cw.id}`)]) {
-    const cw = config.customWidgets.find((c) => `custom:${c.id}` === key);
-    const label = cw ? cw.name || t('custom.widget') : t(`widget.${key}`);
-    const on = (config.notchWidgets ?? []).includes(key);
-    notchChecks.append(
-      checkItem(label, on, (c) => (c.notchWidgets = on ? c.notchWidgets.filter((k) => k !== key) : [...(c.notchWidgets ?? []), key])),
-    );
-  }
-  const notchHint = el('div', 'order-hint', '<span></span>');
-  notchHint.firstChild.textContent = t('notch.widgetsHint');
+/** Zitten ook in Snelle instellingen; los alleen voor wie dat liever heeft. */
+const LOOSE = ['wifi', 'volume', 'battery'];
+/** Widgets waarvan de eigen instellingen openstaan in de lijst. */
+const expanded = new Set();
+let looseOpen = false;
 
-  // Kleur van de notch: zwart ("notch"), die van de balk, of een eigen thema.
-  const notchTheme = config.notchTheme || 'notch';
-  const notchSwatches = el('div', 'swatches');
-  for (const value of ['notch', 'bar', ...THEMES]) {
-    const b = el('button', `swatch${notchTheme === value ? ' on' : ''}`, '<i><span class="chip"><em></em></span></i>');
-    setLook(b.querySelector('.chip'), value === 'bar' ? config.theme : value, config.style || 'dockey');
-    b.append(value === 'notch' || value === 'bar' ? t(`notchTheme.${value}`) : t(`theme.${value}`));
-    b.addEventListener('click', () => save((c) => (c.notchTheme = value)));
-    notchSwatches.append(b);
-  }
+const customOf = (key) => key.startsWith('custom:') && config.customWidgets.find((c) => `custom:${c.id}` === key);
 
-  const notch = group(
-    t('group.notch'),
-    field(t('notch.label'), toggle(() => config.notch, (c, v) => (c.notch = v)), t('notch.hint')),
-    idle(notchChecks, !config.notch),
-    idle(notchHint, !config.notch),
-    idle(field(t('notch.theme'), notchSwatches, undefined, true), !config.notch),
-    // "Zoals de balk" neemt ook de transparantie van de balk over.
-    idle(field(t('transparency.label'), slider('notchTransparency', 0, 80, 5)), !config.notch || notchTheme === 'bar'),
-  );
+function widgetName(key) {
+  const cw = customOf(key);
+  if (!cw) return t(`widget.${key}`);
+  return cw.name || (cw.kind === 'status' ? t('status.name') : t('custom.name'));
+}
 
+function placeField() {
   const place = el('form', 'place', '<input type="text" spellcheck="false"><button class="btn"></button>');
   const input = place.querySelector('input');
   input.placeholder = t('place.placeholder');
@@ -747,35 +713,171 @@ function widgetsPage() {
       note.textContent = t('place.failed');
     }
   });
+  return placeRow;
+}
 
-  return [
-    shown,
-    notch,
-    group(t('widget.weather'), placeRow),
-    group(
-      t('group.clock'),
+/** De eigen instellingen van een widget, of null als die er niet zijn. */
+function widgetDetails(key) {
+  if (key === 'weather') return [placeField()];
+  if (key === 'clock') {
+    return [
       field(t('clock.24h'), toggle(() => config.clock24, (c, v) => (c.clock24 = v))),
       field(t('clock.seconds'), toggle(() => config.showSeconds, (c, v) => (c.showSeconds = v))),
-    ),
-  ];
+    ];
+  }
+  if (key === 'agenda') return [intro(t('cal.intro')), calendarSection()];
+  const cw = customOf(key);
+  if (!cw) return null;
+  const del = el('button', 'btn');
+  del.textContent = t('custom.remove', widgetName(key));
+  del.addEventListener('click', () => {
+    expanded.delete(key);
+    save((c) => (c.customWidgets = c.customWidgets.filter((x) => x.id !== cw.id)));
+  });
+  const row = field(cw.url, del);
+  row.classList.add('custom-url');
+  return [row];
 }
 
-function customPage() {
-  return [intro(t('custom.intro')), group(null, customSection())];
+function widgetRow(key) {
+  const cw = customOf(key);
+  const notched = inNotch(config, key);
+  const details = widgetDetails(key);
+  const open = Boolean(details) && expanded.has(key);
+  const row = el('div', `wrow${open ? ' open' : ''}`);
+  row.dataset.key = key;
+
+  const grip = el('button', 'grip', glyph.grip);
+  grip.title = t('order.drag');
+  grip.setAttribute('aria-label', `${t('order.drag')}: ${widgetName(key)}`);
+
+  const main = el(details ? 'button' : 'div', 'wrow-main', '<span class="wrow-name"></span><span class="hint"></span>');
+  main.firstChild.textContent = widgetName(key);
+  main.lastChild.textContent = notched ? t('wdesc.inNotch') : cw ? hostOf(cw.url) : t(`wdesc.${key}`);
+  if (details) {
+    main.insertAdjacentHTML('beforeend', `<i class="wrow-chev">${glyph.right}</i>`);
+    main.setAttribute('aria-expanded', String(open));
+    main.addEventListener('click', () => {
+      if (open) expanded.delete(key);
+      else expanded.add(key);
+      renderSettings();
+    });
+  }
+
+  const head = el('div', 'wrow-head');
+  // Eigen widgets staan altijd aan; weghalen gaat in hun instellingen.
+  head.append(grip, main, cw ? el('span') : idle(toggle(() => !!config.widgets[key], (c, v) => (c.widgets[key] = v)), notched));
+  row.append(head);
+  if (open) {
+    const body = el('div', 'wrow-body');
+    body.append(...details);
+    row.append(body);
+  }
+  return row;
 }
 
-function calendarsPage() {
-  return [intro(t('cal.intro')), group(null, calendarSection())];
+/** Volgorde van de rijen in `list` bewaren; de andere widgets blijven staan. */
+function saveOrder(list) {
+  const full = effectiveOrder(config);
+  const order = mergeOrder(full, [...list.children].map((r) => r.dataset.key));
+  if (JSON.stringify(order) !== JSON.stringify(full)) save((c) => (c.widgetOrder = order));
 }
 
-function windowsPage() {
+/** Slepen aan het greepje, of pijltje omhoog/omlaag als het greepje de focus heeft. */
+function sortable(list) {
+  list.addEventListener('pointerdown', (e) => {
+    const grip = e.target.closest('.grip');
+    if (!grip || e.button !== 0) return;
+    e.preventDefault();
+    const row = grip.closest('.wrow');
+    row.classList.add('dragging');
+    const move = (ev) => {
+      const over = [...list.children].find((r) => r !== row && ev.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
+      if ((over ?? null) !== row.nextElementSibling) list.insertBefore(row, over ?? null);
+    };
+    // Op het venster, niet met pointer capture: de rij verhuizen in de DOM laat die los.
+    const end = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', end);
+      removeEventListener('pointercancel', end);
+      row.classList.remove('dragging');
+      saveOrder(list);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', end);
+    addEventListener('pointercancel', end);
+  });
+  list.addEventListener('keydown', (e) => {
+    const grip = e.target.closest('.grip');
+    if (!grip || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    const row = grip.closest('.wrow');
+    const before = e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling?.nextElementSibling ?? null;
+    if (e.key === 'ArrowUp' ? !before : !row.nextElementSibling) return;
+    list.insertBefore(row, before);
+    grip.focus();
+    saveOrder(list);
+  });
+  return list;
+}
+
+function widgetsPage() {
+  const order = effectiveOrder(config);
+  const list = sortable(el('div', 'wlist'));
+  const loose = sortable(el('div', 'wlist'));
+  for (const key of order) (LOOSE.includes(key) ? loose : list).append(widgetRow(key));
+
+  const main = group(null, list);
+  main.append(orderHint());
+
+  const looseBox = el('details', 'group loose', '<summary></summary>');
+  looseBox.firstChild.textContent = t('widgets.loose');
+  looseBox.open = looseOpen || LOOSE.some((k) => config.widgets[k]);
+  looseBox.addEventListener('toggle', () => (looseOpen = looseBox.open));
+  const card = el('div', 'card');
+  card.append(loose);
+  looseBox.append(intro(t('widgets.looseHint')), card);
+
+  const custom = group(t('group.custom'), customSection());
+  custom.querySelector('h3').after(intro(t('custom.intro')));
+
+  return [intro(t('widgets.intro')), main, looseBox, custom];
+}
+
+// --------------------------------------------------------------- notch --
+
+function notchPage() {
+  const notchChecks = el('div', 'checks');
+  for (const key of [...NOTCH_WIDGETS, ...config.customWidgets.map((cw) => `custom:${cw.id}`)]) {
+    const on = (config.notchWidgets ?? []).includes(key);
+    notchChecks.append(
+      checkItem(widgetName(key), on, (c) => (c.notchWidgets = on ? c.notchWidgets.filter((k) => k !== key) : [...(c.notchWidgets ?? []), key])),
+    );
+  }
+  const shown = group(t('notch.widgets'), notchChecks);
+  shown.querySelector('h3').after(intro(t('notch.widgetsHint')));
+
+  // Kleur van de notch: zwart ("notch"), die van de balk, of een eigen thema.
+  const notchTheme = config.notchTheme || 'notch';
+  const notchSwatches = el('div', 'swatches');
+  for (const value of ['notch', 'bar', ...THEMES]) {
+    const b = el('button', `swatch${notchTheme === value ? ' on' : ''}`, '<i><span class="chip"><em></em></span></i>');
+    setLook(b.querySelector('.chip'), value === 'bar' ? config.theme : value, config.style || 'dockey');
+    b.append(value === 'notch' || value === 'bar' ? t(`notchTheme.${value}`) : t(`theme.${value}`));
+    b.addEventListener('click', () => save((c) => (c.notchTheme = value)));
+    notchSwatches.append(b);
+  }
+  const colour = group(
+    t('notch.theme'),
+    notchSwatches,
+    // "Zoals de balk" neemt ook de transparantie van de balk over.
+    idle(field(t('transparency.label'), slider('notchTransparency', 0, 80, 5)), notchTheme === 'bar'),
+  );
+
   return [
-    group(
-      null,
-      field(t('taskbar.label'), seg('taskbar', ['hidden', 'autohide', 'none'].map((v) => [v, t(`taskbar.${v}`)])), t('taskbar.hint'), true),
-      field(t('reserve.label'), toggle(() => config.reserveSpace, (c, v) => (c.reserveSpace = v)), t('reserve.hint')),
-      field(t('previews.label'), toggle(() => config.previews !== false, (c, v) => (c.previews = v)), t('previews.hint')),
-    ),
+    group(null, field(t('notch.label'), toggle(() => config.notch, (c, v) => (c.notch = v)), t('notch.hint'))),
+    idle(shown, !config.notch),
+    idle(colour, !config.notch),
   ];
 }
 
@@ -791,7 +893,34 @@ function generalPage() {
       updateCheckRow(),
       field(t('update.auto'), toggle(() => config.updateCheck, (c, v) => (c.updateCheck = v)), t('update.autoHint')),
     ),
+    group(t('group.backup'), backupRow()),
   ];
+}
+
+let backupNote = '';
+function backupRow() {
+  const row = el('div', 'actions');
+  const box = field(t('backup.label'), row, backupNote || t('backup.hint'));
+  const run = async (cmd, args, done) => {
+    try {
+      if (!(await invoke(cmd, args))) return; // geannuleerd
+      backupNote = done;
+    } catch (err) {
+      backupNote = t('failed', errorText(err));
+    }
+    if (current?.kind === 'settings') {
+      renderSettings();
+      ready();
+    }
+  };
+  const exp = el('button', 'btn');
+  exp.textContent = t('backup.export');
+  exp.addEventListener('click', () => run('export_config', { name: t('backup.fileName') }, t('backup.exported')));
+  const imp = el('button', 'btn');
+  imp.textContent = t('backup.import');
+  imp.addEventListener('click', () => run('import_config', {}, t('backup.imported')));
+  row.append(exp, imp);
+  return box;
 }
 
 function showPage(id) {
@@ -804,6 +933,9 @@ function renderSettings() {
   const oldBody = panel.querySelector('.settings-body');
   const scroll = oldBody?.dataset.page === settingsPage ? oldBody.scrollTop : 0;
   const navFocus = Boolean(document.activeElement?.closest?.('.settings-nav'));
+  // Na slepen met de pijltjes of openklappen blijft de focus op dezelfde widget.
+  const focusRow = document.activeElement?.closest?.('.wrow');
+  const rowFocus = focusRow && [focusRow.dataset.key, document.activeElement.classList[0]];
   const page = PAGES.find(([id]) => id === settingsPage) ?? PAGES[0];
   panel.className = 'settings';
   panel.replaceChildren();
@@ -850,6 +982,7 @@ function renderSettings() {
   body.scrollTop = scroll;
   body.classList.toggle('scrolled', scroll > 0);
   if (navFocus) panel.querySelector('.nav-item.on')?.focus();
+  if (rowFocus) panel.querySelector(`.wrow[data-key="${rowFocus[0]}"] .${rowFocus[1]}`)?.focus();
 }
 
 // --------------------------------------------------------------- kalender --
@@ -1377,7 +1510,9 @@ listen('popup:render', async (request) => {
     calForm = null;
   }
   // Openen op een bepaald onderdeel, bijv. "Agenda koppelen" in de kalender.
-  if (request.kind === 'settings' && PAGES.some(([id]) => id === request.payload?.page)) settingsPage = request.payload.page;
+  const page = request.kind === 'settings' && request.payload?.page;
+  if (page === 'calendars') expanded.add('agenda');
+  if (page && PAGES.some(([id]) => id === (PAGE_ALIAS[page] ?? page))) settingsPage = PAGE_ALIAS[page] ?? page;
   if (request.kind === 'calendar' && current?.kind !== 'calendar') selectedDay = startOfDay(Date.now());
   current = request;
   shown = true;

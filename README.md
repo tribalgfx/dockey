@@ -52,7 +52,7 @@ sight.
   the bar in any shape. It stays a thin lip until the mouse reaches it, then
   opens with large cards: media controls with album art, the coming week of
   your calendar, the weather and your own widgets. You choose which widgets go
-  in the notch (Settings → Widgets); those then leave the bar. The notch has
+  in the notch (Settings → Notch); those then leave the bar. The notch has
   its own colour and transparency: black, like the bar, or any of the colours.
 - **Language**: English or Dutch, following the Windows display language. To
   pick another language, go to Settings → General → Language; it applies
@@ -87,7 +87,7 @@ sight.
 | Click the weather | Now, the coming hours and seven days |
 | Click ^ (system tray) | The other icons; "Choose what's in the bar" pins them |
 | Click a custom widget | The address that belongs to it (for a status widget: the link from the response) |
-| Grab a widget and drag it | Change the order of the widgets (Settings → Widgets → Default order resets it) |
+| Grab a widget and drag it | Change the order of the widgets (Settings → Widgets: drag by the handle there too; Default order resets it) |
 | Grab an app and drag it | Change the order of the apps: pinned apps among each other (kept), open apps among each other (until Dockey restarts) |
 | Dot on the dot grid | A new version is available: right-click the bar → Update to version … |
 
@@ -98,7 +98,7 @@ taskbar.
 
 ## Custom widgets
 
-Under Settings → Custom widgets you add widgets of your own:
+Under Settings → Widgets → Custom widgets you add widgets of your own:
 
 - **Status widget**: an address that returns the status format below, such as
   a dashboard or a script on your server. If the response includes an icon,
@@ -144,7 +144,7 @@ unreachable.
 
 ## Linking calendars
 
-Under Settings → Calendars you link one or more calendars by their iCal link.
+Under Settings → Widgets → Agenda (click it to open) you link one or more calendars by their iCal link.
 That works with almost any service; the settings show where each service keeps
 the link:
 
@@ -219,6 +219,10 @@ run. These files can only be downloaded with a GitHub account and are kept for
   - If you ran Dockey as a standalone `dockey.exe`: as soon as the installed
     Dockey starts, "Start with Windows" points to the new location. You can
     delete the standalone file afterwards; your settings stay as they are.
+- **Moving to another PC**: Settings → General → Backup → **Export…** saves
+  all settings in one file; **Import…** on the other PC reads it back and
+  applies it right away. A secret calendar link is in that file too, so keep
+  it to yourself.
 - **Uninstalling**: via Settings → Apps → Installed apps → Dockey. Dockey
   closes cleanly first, "Start with Windows" is removed, and you choose
   whether your settings (in `%APPDATA%\Dockey`, including the calendar links)

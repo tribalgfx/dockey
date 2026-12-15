@@ -583,7 +583,7 @@ html[data-orient="v"] .network svg { width: 9px; height: 9px; }
   max-height: calc(var(--avail, 660px) - 24px);
 }
 #panel.settings {
-  width: 680px; height: min(calc(var(--avail, 660px) - 24px), 560px); padding: 0; overflow: hidden;
+  width: 740px; height: min(calc(var(--avail, 720px) - 24px), 640px); padding: 0; overflow: hidden;
   display: grid; grid-template-columns: 200px minmax(0, 1fr);
 }
 #panel.calendar { width: 292px; padding: 14px; }
@@ -679,7 +679,7 @@ html[data-pos="right"] #panel { --panel-from: translateX(8px); transform-origin:
 .field > .slider { flex: 0 0 210px; }
 .field > .place { flex: 0 1 270px; }
 /* Doet nu niets (hangt af van een andere instelling). */
-.field.off, .checks.off, .check-item.off, .order-hint.off { opacity: .45; }
+.field.off, .checks.off, .check-item.off, .order-hint.off, .group.off, .toggle.off { opacity: .45; }
 .field.stack { flex-direction: column; align-items: stretch; gap: 10px; }
 .field.stack .seg button { flex: 1 1 auto; padding-inline: 6px; }
 .hint, .field .hint { display: block; color: var(--ink-2); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }
@@ -1245,3 +1245,27 @@ html.mock[data-max][data-pos="left"] body.dock-page::before { top: 0; bottom: 0;
 html.mock[data-max][data-pos="right"] body.dock-page::before { top: 0; bottom: 0; right: calc(var(--pill) + var(--margin) * 2); }
 html.mock iframe.mock-popup { position: fixed; left: 0; top: 0; width: 420px; height: 720px; border: 0; background: transparent; }
 html.mock iframe.mock-popup.off { visibility: hidden; pointer-events: none; }
+
+/* Widgetlijst in de instellingen: greepje, naam en uitleg, schakelaar; een
+   widget met eigen instellingen klapt open. */
+.card > .wlist { padding: 0; }
+.wrow + .wrow { border-top: 1px solid var(--divider); }
+.wrow-head { display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 12px 0 4px; }
+.wrow.dragging { position: relative; z-index: 1; border-radius: 10px; background: var(--thumb); box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(0, 0, 0, .25); }
+.grip { display: grid; place-items: center; width: 26px; height: 34px; flex: none; border-radius: 6px; color: var(--ink-2); cursor: grab; touch-action: none; }
+.grip:hover { background: var(--hover); color: var(--ink); }
+.wrow.dragging .grip { cursor: grabbing; }
+.wrow-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; flex: 1; min-width: 0; padding: 7px 8px; border-radius: 6px; text-align: left; }
+.wrow-main .hint { grid-column: 1; margin-top: 1px; }
+button.wrow-main:hover { background: var(--hover); }
+.wrow-chev { grid-column: 2; grid-row: 1 / span 2; display: grid; color: var(--ink-2); transition: transform .15s var(--ease); }
+.wrow.open .wrow-chev { transform: rotate(90deg); }
+.wrow-body { margin: 0 12px 12px 36px; border-radius: 8px; background: var(--hover); }
+.wrow-body > * { padding: 8px 12px; }
+.wrow-body > * + * { border-top: 1px solid var(--divider); }
+.wrow-body > .intro { margin: 0; padding-top: 10px; }
+.wrow-body .customs > * { padding: 8px 0; }
+.custom-url > div:first-child { overflow-wrap: anywhere; color: var(--ink-2); font-size: 12px; }
+details.loose > summary { margin: 0 4px 7px; font-size: 13px; font-weight: 600; cursor: pointer; }
+details.loose > summary::marker { color: var(--ink-2); }
+details.loose:not([open]) > summary { margin-bottom: 0; }

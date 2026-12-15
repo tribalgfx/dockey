@@ -47,6 +47,8 @@ export const glyph = {
   chart: svg('<path d="M2.5 11.5 5.5 8l2.5 2 5-6"/>'),
   left: svg('<path d="M10 3.5 5.5 8l4.5 4.5"/>'),
   right: svg('<path d="M6 3.5 10.5 8 6 12.5"/>'),
+  grip: solid('<circle cx="6" cy="4" r="1.2"/><circle cx="10" cy="4" r="1.2"/><circle cx="6" cy="8" r="1.2"/><circle cx="10" cy="8" r="1.2"/><circle cx="6" cy="12" r="1.2"/><circle cx="10" cy="12" r="1.2"/>'),
+  notch: svg('<rect x="1.8" y="2.5" width="12.4" height="11" rx="2"/><path d="M5.5 2.5h5v1.3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1z"/>'),
   bell: svg('<path d="M4 11V7.4a4 4 0 0 1 8 0V11l1 1.3H3z"/><path d="M6.8 14h2.4"/>'),
   windows: svg('<rect x="2.5" y="3" width="8" height="6.5" rx="1.2"/><path d="M5.5 12.5h6.8a1.2 1.2 0 0 0 1.2-1.2V6"/>'),
   chevron: svg('<path d="M4 10l4-4 4 4"/>'),

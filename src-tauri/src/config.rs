@@ -248,6 +248,17 @@ impl Config {
         Ok(cfg)
     }
 
+    /// Een geëxporteerd bestand terug. Alleen een bestand met `widgets` (dat
+    /// schrijft Dockey altijd) telt: een willekeurig ander JSON-bestand zou
+    /// anders stil alles op de standaard zetten.
+    pub fn import(text: &str) -> Result<Self, String> {
+        let value: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|_| "ERR_NOT_DOCKEY")?;
+        if !value.get("widgets").is_some_and(|w| w.is_object()) {
+            return Err("ERR_NOT_DOCKEY".into());
+        }
+        Self::parse(text).map_err(|e| e.to_string())
+    }
+
     pub fn load() -> Self {
         Self::read(&data_dir()).unwrap_or_else(|e| {
             crate::util::log(&format!("config.json onleesbaar ({e}); kopie in config.onleesbaar.json, standaardinstellingen gebruikt"));
@@ -350,6 +361,16 @@ mod tests {
     fn boven_wordt_onder_met_notch() {
         let cfg = Config::parse("{\"position\": \"top\"}").unwrap();
         assert_eq!((cfg.position.as_str(), cfg.notch), ("bottom", true));
+    }
+
+    #[test]
+    fn export_komt_terug_en_vreemde_json_niet() {
+        let mut cfg = Config::default();
+        cfg.position = "left".into();
+        let back = Config::import(&serde_json::to_string_pretty(&cfg).unwrap()).unwrap();
+        assert_eq!(back.position, "left");
+        assert_eq!(Config::import("{\"name\": \"iets anders\"}").unwrap_err(), "ERR_NOT_DOCKEY");
+        assert_eq!(Config::import("geen json").unwrap_err(), "ERR_NOT_DOCKEY");
     }
 
     #[test]

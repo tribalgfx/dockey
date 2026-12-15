@@ -4,6 +4,7 @@
 mod appbar;
 mod backdrop;
 mod config;
+mod filedialog;
 mod icons;
 mod keys;
 mod look;
@@ -23,6 +24,7 @@ mod util;
 use config::{Config, Edge, Pinned};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem};
@@ -342,6 +344,37 @@ fn set_config(app: AppHandle, config: Config) {
     }) {
         apply_config(&app, &cfg);
     }
+}
+
+/// Staat aan zolang het paneel een bestandsvenster van Windows toont.
+static FILE_DIALOG: AtomicBool = AtomicBool::new(false);
+
+fn pick_file(window: &tauri::WebviewWindow, save_as: Option<String>) -> Option<std::path::PathBuf> {
+    let owner = window.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+    FILE_DIALOG.store(true, Ordering::SeqCst);
+    let path = filedialog::pick_json(owner, save_as);
+    FILE_DIALOG.store(false, Ordering::SeqCst);
+    let _ = window.set_focus();
+    path
+}
+
+/// Alle instellingen naar een bestand. `false`: geannuleerd.
+#[tauri::command(async)]
+fn export_config(window: tauri::WebviewWindow, state: State<AppState>, name: String) -> Result<bool, String> {
+    let Some(path) = pick_file(&window, Some(name)) else { return Ok(false) };
+    let cfg = state.config.lock().unwrap().clone();
+    let json = serde_json::to_string_pretty(&cfg).map_err(|e| e.to_string())?;
+    std::fs::write(path, json).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
+/// Instellingen uit een geëxporteerd bestand, meteen toegepast. `false`: geannuleerd.
+#[tauri::command(async)]
+fn import_config(app: AppHandle, window: tauri::WebviewWindow) -> Result<bool, String> {
+    let Some(path) = pick_file(&window, None) else { return Ok(false) };
+    let text = std::fs::read_to_string(path).map_err(|_| "ERR_NOT_DOCKEY")?;
+    set_config(app, Config::import(&text)?);
+    Ok(true)
 }
 
 #[tauri::command(async)]
@@ -1259,11 +1292,14 @@ fn main() {
             set_backdrop,
             check_update,
             install_update,
+            export_config,
+            import_config,
         ])
         .on_window_event(|window, event| match event {
             // De vensters zelf sluiten nooit; afsluiten gaat via het menu.
             WindowEvent::CloseRequested { api, .. } => api.prevent_close(),
-            WindowEvent::Focused(false) if window.label() == "popup" => hide_popup(window.app_handle(), true),
+            // Niet als een bestandsvenster van het paneel zelf de focus neemt.
+            WindowEvent::Focused(false) if window.label() == "popup" && !FILE_DIALOG.load(Ordering::SeqCst) => hide_popup(window.app_handle(), true),
             _ => {}
         })
         .setup(setup)
