@@ -29,6 +29,8 @@ native-tls = "0.2"
 version = "0.62"
 features = [
   "Foundation",
+  "Devices_Radios",
+  "Foundation_Collections",
   "Media_Control",
   "Networking_Connectivity",
   "Win32_Globalization",

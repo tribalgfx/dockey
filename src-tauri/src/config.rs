@@ -10,6 +10,8 @@ pub struct Widgets {
     pub weather: bool,
     pub system: bool,
     pub network: bool,
+    /// Eén knop met wifi, volume en accu, die het paneel met snelle instellingen opent.
+    pub quick: bool,
     pub wifi: bool,
     pub volume: bool,
     pub battery: bool,
@@ -20,7 +22,7 @@ pub struct Widgets {
 
 impl Default for Widgets {
     fn default() -> Self {
-        Self { media: true, weather: false, system: true, network: false, wifi: true, volume: true, battery: true, agenda: true, tray: true, clock: true }
+        Self { media: true, weather: false, system: true, network: false, quick: true, wifi: false, volume: false, battery: false, agenda: true, tray: true, clock: true }
     }
 }
 
@@ -230,7 +232,14 @@ impl Config {
     /// Leest config.json. Een BOM ervoor (Kladblok, PowerShell 5.1) is geen
     /// fout: anders zou Dockey met standaardinstellingen starten en die opslaan.
     fn parse(text: &str) -> serde_json::Result<Self> {
-        let mut cfg: Self = serde_json::from_str(text.trim_start_matches('\u{feff}'))?;
+        let value: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))?;
+        // Van vóór de knop met snelle instellingen: die vervangt wifi, volume en accu.
+        let before_quick = value.get("widgets").is_some_and(|w| w.get("quick").is_none());
+        let mut cfg: Self = serde_json::from_value(value)?;
+        if before_quick {
+            let w = &mut cfg.widgets;
+            (w.quick, w.wifi, w.volume, w.battery) = (true, false, false, false);
+        }
         // "Boven" bestaat niet meer: de balk gaat naar onder, de notch neemt de bovenkant.
         if cfg.position == "top" {
             cfg.position = "bottom".into();
@@ -341,5 +350,14 @@ mod tests {
     fn boven_wordt_onder_met_notch() {
         let cfg = Config::parse("{\"position\": \"top\"}").unwrap();
         assert_eq!((cfg.position.as_str(), cfg.notch), ("bottom", true));
+    }
+
+    #[test]
+    fn snelle_instellingen_vervangen_wifi_volume_en_accu() {
+        let w = Config::parse("{\"widgets\": {\"wifi\": true, \"volume\": true, \"battery\": true}}").unwrap().widgets;
+        assert_eq!((w.quick, w.wifi, w.volume, w.battery), (true, false, false, false));
+        // Daarna blijft een eigen keuze staan.
+        let w = Config::parse("{\"widgets\": {\"quick\": false, \"volume\": true}}").unwrap().widgets;
+        assert_eq!((w.quick, w.volume), (false, true));
     }
 }

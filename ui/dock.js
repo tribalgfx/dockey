@@ -51,12 +51,13 @@ function markOpen(id) {
 const dockMenu = () => ({
   items: [
     ...(state.update ? [{ label: t('update.menu', state.update.version), icon: 'down', bold: true, emit: 'open-update' }, { sep: true }] : []),
-    { label: t('menu.settings'), icon: 'gear', emit: 'open-settings' },
-    { label: t('menu.windowsSettings'), icon: 'windows', action: { cmd: 'launch', args: { target: 'ms-settings:' } } },
+    // Eerst Windows, dan Dockey zelf (zoals "Taakbalkinstellingen" onderaan in Windows).
     { label: t('menu.taskManager'), icon: 'chart', action: { cmd: 'launch', args: { target: 'taskmgr.exe' } } },
     { label: t('menu.taskView'), icon: 'windows', action: { cmd: 'send_keys', args: { name: 'taskview' } } },
     { label: t('menu.showDesktop'), icon: 'desktop', action: { cmd: 'send_keys', args: { name: 'desktop' } } },
+    { label: t('menu.windowsSettings'), icon: 'gear', action: { cmd: 'launch', args: { target: 'ms-settings:' } } },
     { sep: true },
+    { label: t('menu.settings'), icon: 'dock', emit: 'open-settings' },
     { label: t('menu.quit'), icon: 'power', danger: true, action: { cmd: 'quit' } },
   ],
 });
@@ -357,6 +358,30 @@ function fmtRate(bytesPerSec, short = false) {
   return `${(kb / 1024).toLocaleString(locale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB/s`;
 }
 
+const netGlyph = (n) => (!n?.internet ? glyph.offline : n.wifi ? wifiGlyph(n.bars) : glyph.desktop);
+const volumeGlyph = (s) => {
+  const pct = Math.round(s.volume * 100);
+  return s.muted || pct === 0 ? glyph.mute : pct < 40 ? glyph.volumeLow : glyph.volume;
+};
+
+/** Scrollen: harder/zachter in stappen van 2%; middelste knop: dempen. */
+function volumeControls(root, name) {
+  root.addEventListener('auxclick', (e) => {
+    if (e.button !== 1 || !state.stats) return;
+    state.stats.muted = !state.stats.muted;
+    invoke('set_mute', { muted: state.stats.muted });
+    widgets[name].update();
+  });
+  root.addEventListener('wheel', (e) => {
+    const s = state.stats;
+    if (!s || s.volume == null) return;
+    e.preventDefault();
+    s.volume = Math.min(1, Math.max(0, Math.round(s.volume * 50 + (e.deltaY < 0 ? 1 : -1)) / 50));
+    invoke('set_volume', { level: s.volume });
+    widgets[name].update();
+  }, { passive: false });
+}
+
 const builders = {
   media() {
     const root = el('div', 'w media', `<img class="art" alt="" draggable="false" hidden><div class="two"><span class="main"></span><span class="sub"></span></div>
@@ -447,24 +472,52 @@ const builders = {
     };
   },
 
-  // Zoals in de Windows-taakbalk: klik = netwerken kiezen, rechtsklik = instellingen.
+  // Zoals in de Windows-taakbalk: klik = netwerken kiezen.
   wifi() {
     const root = el('button', 'w click wifi', '<span class="ico"></span>');
     const ico = root.querySelector('.ico');
     root.addEventListener('click', () => invoke('launch', { target: 'ms-availablenetworks:' }));
-    root.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      invoke('launch', { target: 'ms-settings:network' });
-    });
     return {
       root,
       update() {
         const s = state.stats;
         if (!s) return;
-        const n = s.net;
-        ico.innerHTML = !n?.internet ? glyph.offline : n.wifi ? wifiGlyph(n.bars) : glyph.desktop;
-        root.title = t('wifi.tip', n);
+        ico.innerHTML = netGlyph(s.net);
+        root.title = t('wifi.tip', s.net);
+      },
+    };
+  },
+
+  // Eén knop met wifi, volume en accu (en een maantje bij Niet storen); klik:
+  // het paneel met snelle instellingen.
+  quick() {
+    const root = el('button', 'w click quick', '<span class="ico net"></span><span class="ico vol"></span><span class="ico bat"></span><span class="main"></span><span class="ico dnd"></span>');
+    const [net, vol, bat, pct, dnd] = ['.net', '.vol', '.bat', '.main', '.dnd'].map((s) => root.querySelector(s));
+    root.dataset.popup = 'quick';
+    dnd.innerHTML = glyph.moon;
+    root.addEventListener('click', () => openPopup('quick', 'quick', {}, root));
+    volumeControls(root, 'quick');
+    return {
+      root,
+      update() {
+        const s = state.stats;
+        if (!s) return;
+        net.innerHTML = netGlyph(s.net);
+        dnd.hidden = !s.dnd;
+        vol.hidden = s.volume == null;
+        if (s.volume != null) vol.innerHTML = volumeGlyph(s);
+        bat.hidden = pct.hidden = s.battery == null;
+        if (s.battery != null) {
+          bat.innerHTML = batteryGlyph(s.battery, s.charging);
+          pct.textContent = `${s.battery}%`;
+        }
+        root.title = [
+          t('wifi.tip', s.net).split('\n')[0],
+          s.volume != null && t('volume.tip', Math.round(s.volume * 100), s.muted).split('\n')[0],
+          s.battery != null && t('battery.tip', s.battery, s.charging),
+          s.dnd && t('quick.dnd'),
+          t('quick.tip'),
+        ].filter(Boolean).join('\n');
       },
     };
   },
@@ -473,20 +526,7 @@ const builders = {
     const root = el('button', 'w click volume', '<span class="ico"></span><span class="main"></span>');
     const [ico, val] = [root.querySelector('.ico'), root.querySelector('.main')];
     root.addEventListener('click', () => invoke('send_keys', { name: 'quick' }));
-    root.addEventListener('auxclick', (e) => {
-      if (e.button !== 1 || !state.stats) return;
-      state.stats.muted = !state.stats.muted;
-      invoke('set_mute', { muted: state.stats.muted });
-      widgets.volume.update();
-    });
-    root.addEventListener('wheel', (e) => {
-      const s = state.stats;
-      if (!s || s.volume == null) return;
-      e.preventDefault();
-      s.volume = Math.min(1, Math.max(0, Math.round(s.volume * 50 + (e.deltaY < 0 ? 1 : -1)) / 50)); // stappen van 2%
-      invoke('set_volume', { level: s.volume });
-      widgets.volume.update();
-    }, { passive: false });
+    volumeControls(root, 'volume');
     return {
       root,
       update() {
@@ -494,7 +534,7 @@ const builders = {
         root.hidden = !s || s.volume == null;
         if (root.hidden) return;
         const pct = Math.round(s.volume * 100);
-        ico.innerHTML = s.muted || pct === 0 ? glyph.mute : pct < 40 ? glyph.volumeLow : glyph.volume;
+        ico.innerHTML = volumeGlyph(s);
         val.textContent = s.muted ? t('volume.off') : `${pct}%`;
         root.title = t('volume.tip', pct, s.muted);
       },
@@ -919,7 +959,7 @@ function setStats(stats) {
   state.stats = stats;
   state.cpu.push(stats.cpu);
   if (state.cpu.length > 30) state.cpu.shift();
-  update('system', 'network', 'wifi', 'volume', 'battery');
+  update('system', 'network', 'quick', 'wifi', 'volume', 'battery');
 }
 
 const start = $('#start');
@@ -933,8 +973,40 @@ start.innerHTML = [
 ]
   .map(([style, svg]) => `<span class="start-glyph" data-for="${style}">${svg}</span>`)
   .join('');
-start.dataset.popup = 'dock-menu';
+start.dataset.popup = 'start-menu';
 start.addEventListener('click', () => invoke('send_keys', { name: 'start' }));
+
+// Rechtsklik op Start: de onderdelen van het Win+X-menu, als eigen menu. Het
+// echte Win+X-menu staat op een vaste plek linksonder, over de balk heen.
+const winxOpen = (label, target) => ({ label: t(label), action: { cmd: 'launch', args: { target } } });
+const winxKeys = (label, name) => ({ label: t(label), action: { cmd: 'send_keys', args: { name } } });
+const startMenu = () => ({
+  items: [
+    winxOpen('winx.apps', 'ms-settings:appsfeatures'),
+    winxOpen('winx.power', 'ms-settings:powersleep'),
+    winxOpen('winx.events', 'eventvwr.msc'),
+    winxOpen('winx.system', 'ms-settings:about'),
+    winxOpen('winx.devices', 'devmgmt.msc'),
+    winxOpen('winx.network', 'ms-settings:network'),
+    winxOpen('winx.disks', 'diskmgmt.msc'),
+    winxOpen('winx.computer', 'compmgmt.msc'),
+    winxOpen('winx.terminal', 'wt.exe'),
+    { sep: true },
+    winxOpen('menu.taskManager', 'taskmgr.exe'),
+    winxOpen('menu.windowsSettings', 'ms-settings:'),
+    winxOpen('winx.explorer', 'explorer.exe'),
+    winxKeys('winx.search', 'search'),
+    winxKeys('winx.run', 'run'),
+    { sep: true },
+    winxKeys('winx.shutdown', 'shutdown'),
+    winxKeys('menu.showDesktop', 'desktop'),
+  ],
+});
+start.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  openPopup('start-menu', 'menu', startMenu(), start);
+});
 
 /** `page` = onderdeel om mee te openen (zie PAGES in popup.js); anders het vorige. */
 const openSettings = (page) => openPopup('settings', 'settings', page ? { page } : {}, start);
@@ -952,7 +1024,7 @@ document.addEventListener('pointerdown', (e) => {
   if (!e.target.closest('.tile.app')) hidePreview();
 });
 
-// Rechtsklik op een lege plek (of op de startknop): het balkmenu.
+// Rechtsklik op een lege plek: het balkmenu.
 document.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   openPopup('dock-menu', 'menu', dockMenu(), start);

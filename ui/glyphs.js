@@ -56,18 +56,22 @@ export const glyph = {
   dock: svg('<rect x="1.8" y="2.5" width="12.4" height="11" rx="2"/><path d="M5 10.6h6" stroke-width="2"/>'),
   widgets: svg('<rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1.2"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1.2"/><rect x="9" y="9" width="4.8" height="4.8" rx="1.2"/><path d="M11.4 1.7 14.3 4.6 11.4 7.5 8.5 4.6z"/>'),
   code: svg('<path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/>'),
+  bluetooth: svg('<path d="M4.5 5.2 11 10.8 7.9 13.6V2.4L11 5.2 4.5 10.8"/>'),
+  moon: svg('<path d="M13 9.6A5.4 5.4 0 1 1 6.4 3a4.4 4.4 0 0 0 6.6 6.6z"/>'),
+  keyboard: svg('<rect x="1.8" y="4" width="12.4" height="8" rx="1.6"/><path d="M4.4 6.6h.1M6.8 6.6h.1M9.2 6.6h.1M11.6 6.6h.1M5.2 9.4h5.6"/>'),
   // Wereldbol met streep: geen verbinding of geen internet.
   offline: svg('<circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c-2.2 3-2.2 8.2 0 11.2M8 2.4c2.2 3 2.2 8.2 0 11.2M2.6 13.4 13.4 2.6"/>'),
 };
 
-/** Wifi-icoon: stip en drie bogen; hoeveel bogen vol zijn volgt het signaal (0–5 streepjes). */
+/** Wifi-icoon: stip en drie bogen; hoeveel bogen vol zijn volgt het signaal (0–5 streepjes).
+ *  Middelpunt op y=12, zodat het icoon even hoog staat als volume en accu. */
 export function wifiGlyph(bars) {
   const lit = Math.round((bars * 3) / 5);
   const arcs = [3.4, 6.4, 9.4].map((r, i) => {
     const k = r * Math.SQRT1_2;
-    return `<path d="M${(8 - k).toFixed(2)} ${(13 - k).toFixed(2)}A${r} ${r} 0 0 1 ${(8 + k).toFixed(2)} ${(13 - k).toFixed(2)}"${i < lit ? '' : ' opacity=".3"'}/>`;
+    return `<path d="M${(8 - k).toFixed(2)} ${(12 - k).toFixed(2)}A${r} ${r} 0 0 1 ${(8 + k).toFixed(2)} ${(12 - k).toFixed(2)}"${i < lit ? '' : ' opacity=".3"'}/>`;
   });
-  return svg(`<circle cx="8" cy="13" r="1.1" fill="currentColor" stroke="none"/>${arcs.join('')}`);
+  return svg(`<circle cx="8" cy="12" r="1.1" fill="currentColor" stroke="none"/>${arcs.join('')}`);
 }
 
 /** Accu-icoon met gevuld niveau (0–100). */

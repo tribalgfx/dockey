@@ -11,6 +11,7 @@ mod media;
 mod net;
 mod pins;
 mod preview;
+mod quick;
 mod shell;
 mod stats;
 mod taskband;
@@ -487,6 +488,25 @@ fn set_volume(level: f32) {
 #[tauri::command(async)]
 fn set_mute(muted: bool) {
     let _ = stats::set_mute(muted);
+}
+
+/// Voor het paneel met snelle instellingen.
+#[tauri::command(async)]
+fn quick_state(state: State<AppState>) -> Value {
+    let stats = state.stats.lock().unwrap().clone();
+    json!({ "stats": stats, "bluetooth": quick::bluetooth(), "layouts": quick::layouts() })
+}
+
+#[tauri::command(async)]
+fn set_bluetooth(on: bool) {
+    if let Err(e) = quick::set_bluetooth(on) {
+        util::log(&format!("Bluetooth {}: {e}", if on { "aan" } else { "uit" }));
+    }
+}
+
+#[tauri::command(async)]
+fn set_layout(hkl: isize) {
+    quick::set_layout(hkl);
 }
 
 #[tauri::command]
@@ -1225,6 +1245,9 @@ fn main() {
             media_show,
             set_volume,
             set_mute,
+            quick_state,
+            set_bluetooth,
+            set_layout,
             quit,
             open_popup,
             popup_ready,

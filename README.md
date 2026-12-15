@@ -30,7 +30,7 @@ sight.
   Position and shape → Bar on all displays), with Start, the apps and the clock. Each
   bar then shows the windows on its own display; pinned apps are on every bar.
 - **Widgets**: now playing with album art and controls, weather (click for the
-  coming hours and days), CPU graph and memory, network speed, Wi-Fi, volume,
+  coming hours and days), CPU graph and memory, network speed, quick settings (Wi-Fi, Bluetooth, do not disturb, keyboard, volume, battery), volume,
   battery, calendar and a clock with a month view (including week numbers),
   plus [custom widgets](#custom-widgets) and status widgets for your own
   services.
@@ -78,10 +78,10 @@ sight.
 | Rest the pointer on an app | Live previews of its windows; click one to bring it to the front, × closes it (can be turned off in Settings) |
 | Middle click or Shift+click on an app | New window |
 | Right-click an app | Menu: windows, pin/unpin, move, close |
-| Button with the dot grid | Windows Start menu |
-| Right-click an empty spot or the dot grid | Settings, Windows settings, Task Manager, Task view, exit |
+| Button with the dot grid | Windows Start menu; right-click: a menu with the parts of the Windows Win+X menu (Device Manager, Terminal, shut down…) |
+| Right-click an empty spot | Task Manager, Task view, Show desktop, Windows settings; below that Dockey settings and exit |
 | Click the clock | Calendar, with a button to the notification centre |
-| Click Wi-Fi | Available networks; right-click opens the network settings |
+| Click quick settings (Wi-Fi, volume, battery) | Panel with Wi-Fi, Bluetooth, do not disturb, keyboard layout and volume; scroll changes the volume, middle click mutes |
 | Scroll on volume | Louder/quieter; middle click mutes; a click opens Quick Settings |
 | Click CPU/RAM | Task Manager |
 | Click the weather | Now, the coming hours and seven days |

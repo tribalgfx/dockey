@@ -1,6 +1,6 @@
 import { invoke, listen, emit, el, applyLook, setAcrylicSupport, setSystemLook, trackBackdrop } from './api.js';
 import { t, locale, language, setSystemLanguage, errorText } from './i18n.js';
-import { glyph } from './glyphs.js';
+import { glyph, wifiGlyph, batteryGlyph } from './glyphs.js';
 import { renderTemplate, parseStatus, newId, inNotch, NOTCH_WIDGETS } from './widgets.js';
 import { describe, forecast, deg } from './weather.js';
 import { CAL_COLORS, icalUrl, loadCalendar, eventsOnDay, upcoming, startOfDay, addDays, fmtTime, fmtWhen } from './agenda.js';
@@ -21,7 +21,7 @@ trackBackdrop(panel);
 /** Meldt de gemeten grootte; de backend plaatst en toont daarna het venster.
  *  (Geen requestAnimationFrame: die loopt niet zolang het venster verborgen is.)
  *  Levert meten niets op, dan een veilige standaardmaat per soort paneel. */
-const FALLBACK = { menu: [268, 320], settings: [680, 560], calendar: [292, 380], update: [340, 320] };
+const FALLBACK = { menu: [268, 320], settings: [680, 560], calendar: [292, 380], update: [340, 320], quick: [300, 280] };
 function ready() {
   const [w, h] = FALLBACK[current?.kind] ?? FALLBACK.menu;
   return invoke('popup_ready', { width: (panel.offsetWidth || w) + 24, height: (panel.offsetHeight || h) + 24 });
@@ -101,7 +101,7 @@ function renderMenu({ title, icon, items }) {
 
 const THEMES = ['auto', 'rookglas', 'glas', 'zwart', 'wit', 'middernacht', 'gloed', 'oceaan', 'bos', 'bloesem', 'zand', 'contrast'];
 const STYLES = ['dockey', 'fluent', 'cupertino', 'adwaita', 'breeze'];
-const WIDGETS = ['media', 'weather', 'system', 'network', 'tray', 'wifi', 'volume', 'battery', 'agenda', 'clock'];
+const WIDGETS = ['media', 'weather', 'system', 'network', 'tray', 'quick', 'wifi', 'volume', 'battery', 'agenda', 'clock'];
 
 async function save(change) {
   change(config);
@@ -1078,6 +1078,110 @@ listen('popup:closed', () => {
   trayEdit = false;
 });
 
+// ------------------------------------------------- snelle instellingen --
+
+let quick = null; // { stats, bluetooth, layouts } uit quick_state
+
+const launchAndClose = (target) => invoke('launch', { target }).then(close);
+
+/** Regel: icoon, naam, waarde of bediening rechts. Met `onClick` klikbaar. */
+function quickRow(icon, label, right, onClick) {
+  const row = el(onClick ? 'button' : 'div', 'q-row', `<span class="q-ico">${icon}</span><span class="q-label"></span>`);
+  row.querySelector('.q-label').textContent = label;
+  if (typeof right === 'string') row.append(Object.assign(el('span', 'q-value'), { textContent: right }));
+  else if (right) row.append(right);
+  if (onClick) row.addEventListener('click', onClick);
+  return row;
+}
+
+function renderQuick() {
+  panel.className = 'quick';
+  panel.replaceChildren();
+  const { stats: s, bluetooth, layouts } = quick;
+  const n = s.net;
+
+  const netIcon = !n?.internet ? glyph.offline : n.wifi ? wifiGlyph(n.bars) : glyph.desktop;
+  const netLabel = !n ? t('quick.offline') : n.wifi ? n.name || t('widget.wifi') : t('quick.wired');
+  const arrow = el('span', 'q-value', glyph.right);
+  const netRow = quickRow(netIcon, netLabel, n && !n.internet ? t('quick.noInternet') : arrow, () => launchAndClose('ms-availablenetworks:'));
+  netRow.title = t('quick.networks');
+  panel.append(netRow);
+
+  if (bluetooth != null) {
+    const sw = el('span', `toggle${bluetooth ? ' on' : ''}`);
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-checked', String(bluetooth));
+    panel.append(quickRow(glyph.bluetooth, 'Bluetooth', sw, () => {
+      quick.bluetooth = !quick.bluetooth;
+      invoke('set_bluetooth', { on: quick.bluetooth });
+      renderQuick();
+    }));
+  }
+
+  // Aanzetten kan alleen in Windows zelf: het meldingencentrum heeft de knop.
+  const dndRow = quickRow(glyph.moon, t('quick.dnd'), s.dnd ? t('quick.on') : t('quick.off'), () => {
+    invoke('send_keys', { name: 'notifications' });
+    close();
+  });
+  dndRow.title = t('quick.dndHint');
+  panel.append(dndRow);
+
+  if (layouts.length > 1) {
+    const seg = el('div', 'seg');
+    for (const l of layouts) {
+      const b = el('button', l.hkl === s.layout ? 'on' : '');
+      b.textContent = l.short;
+      b.title = l.name;
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        close();
+        invoke('set_layout', { hkl: l.hkl });
+      });
+      seg.append(b);
+    }
+    panel.append(quickRow(glyph.keyboard, t('quick.keyboard'), seg));
+  }
+
+  if (s.volume != null) {
+    const box = el('div', 'slider q-volume');
+    const mute = el('button', 'q-mute');
+    const range = Object.assign(el('input'), { type: 'range', min: 0, max: 100, step: 1, value: Math.round(s.volume * 100) });
+    const value = el('span', 'slider-value');
+    const show = () => {
+      const pct = Number(range.value);
+      mute.innerHTML = s.muted || pct === 0 ? glyph.mute : pct < 40 ? glyph.volumeLow : glyph.volume;
+      mute.title = s.muted ? t('quick.unmute') : t('quick.mute');
+      value.textContent = s.muted ? t('volume.off') : `${pct}%`;
+      range.style.setProperty('--fill', `${pct}%`);
+    };
+    range.addEventListener('input', () => {
+      s.volume = range.value / 100;
+      invoke('set_volume', { level: s.volume });
+      show();
+    });
+    mute.addEventListener('click', () => {
+      s.muted = !s.muted;
+      invoke('set_mute', { muted: s.muted });
+      show();
+    });
+    show();
+    box.append(mute, range, value);
+    panel.append(box);
+  }
+
+  if (s.battery != null) panel.append(quickRow(batteryGlyph(s.battery, s.charging), t('battery.tip', s.battery, s.charging)));
+
+  const foot = el('div', 'tray-foot');
+  const more = el('button', 'link');
+  more.textContent = t('quick.windows');
+  more.addEventListener('click', () => {
+    close();
+    invoke('send_keys', { name: 'quick' });
+  });
+  foot.append(more);
+  panel.append(foot);
+}
+
 // ---------------------------------------------------------------- weer --
 
 let wxCache = null; // { at, data } — hooguit eens per 10 minuten opnieuw ophalen
@@ -1260,6 +1364,7 @@ function render() {
   else if (current.kind === 'weather') return void renderWeather();
   else if (current.kind === 'tray') renderTray();
   else if (current.kind === 'update') renderUpdate();
+  else if (current.kind === 'quick') renderQuick();
 }
 
 listen('popup:render', async (request) => {
@@ -1277,6 +1382,7 @@ listen('popup:render', async (request) => {
   current = request;
   shown = true;
   if (request.kind === 'tray') trayItems = await invoke('tray_icons');
+  if (request.kind === 'quick') quick = await invoke('quick_state');
   document.documentElement.style.setProperty('--avail', `${request.maxHeight}px`);
   render();
   prepareEnter();

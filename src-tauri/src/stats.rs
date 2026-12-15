@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use std::time::Instant;
-use windows::Networking::Connectivity::{NetworkConnectivityLevel, NetworkInformation};
+use windows::Networking::Connectivity::{ConnectionProfile, NetworkConnectivityLevel, NetworkInformation};
 use windows::Win32::Foundation::FILETIME;
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
@@ -32,6 +32,10 @@ pub struct Stats {
     pub muted: bool,
     /// De verbinding die Windows voor internet gebruikt; None = geen verbinding.
     pub net: Option<Net>,
+    /// Niet storen staat aan.
+    pub dnd: bool,
+    /// Toetsenbordindeling (HKL) van de laatst actieve app buiten Dockey; 0 = onbekend.
+    pub layout: isize,
 }
 
 #[derive(Serialize, Clone, PartialEq, Debug)]
@@ -51,11 +55,23 @@ fn net_link() -> Option<Net> {
     if level == NetworkConnectivityLevel::None {
         return None;
     }
+    // Met een VPN gaat internet via de VPN-adapter: toon dan de wifi eronder.
+    let wifi = if p.IsWlanConnectionProfile().unwrap_or(false) { Some(p.clone()) } else { connected_wlan() };
+    let shown = wifi.as_ref().unwrap_or(&p);
     Some(Net {
-        wifi: p.IsWlanConnectionProfile().unwrap_or(false),
-        bars: p.GetSignalBars().and_then(|b| b.Value()).unwrap_or(0),
+        wifi: wifi.is_some(),
+        bars: shown.GetSignalBars().and_then(|b| b.Value()).unwrap_or(0),
         internet: level == NetworkConnectivityLevel::InternetAccess,
-        name: p.ProfileName().map(|n| n.to_string()).unwrap_or_default(),
+        name: shown.ProfileName().map(|n| n.to_string()).unwrap_or_default(),
+    })
+}
+
+/// Een verbonden wifi-profiel, ook als internet via een andere adapter loopt.
+fn connected_wlan() -> Option<ConnectionProfile> {
+    let list = NetworkInformation::GetConnectionProfiles().ok()?;
+    (0..list.Size().ok()?).filter_map(|i| list.GetAt(i).ok()).find(|p| {
+        p.IsWlanConnectionProfile().unwrap_or(false)
+            && p.GetNetworkConnectivityLevel().is_ok_and(|l| l != NetworkConnectivityLevel::None)
     })
 }
 
@@ -114,11 +130,12 @@ pub fn set_mute(muted: bool) -> windows::core::Result<()> {
 pub struct Sampler {
     cpu: Option<(u64, u64)>,
     net: Option<(u64, u64, Instant)>,
+    layout: isize,
 }
 
 impl Sampler {
     pub fn new() -> Self {
-        Self { cpu: cpu_times(), net: net_totals().map(|(r, t)| (r, t, Instant::now())) }
+        Self { cpu: cpu_times(), net: net_totals().map(|(r, t)| (r, t, Instant::now())), layout: 0 }
     }
 
     pub fn sample(&mut self) -> Stats {
@@ -164,6 +181,11 @@ impl Sampler {
             self.net = Some((rx, tx, now));
         }
         s.net = net_link();
+        s.dnd = crate::quick::dnd();
+        if let Some(l) = crate::quick::foreground_layout() {
+            self.layout = l;
+        }
+        s.layout = self.layout;
 
         if let Ok(vol) = endpoint_volume() {
             unsafe {

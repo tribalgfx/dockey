@@ -30,7 +30,7 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
   toont dan de vensters op zijn eigen scherm; vastgemaakte apps staan op elke
   balk.
 - **Widgets**: nu-speelt met albumhoes en knoppen, weer (klik voor de
-  komende uren en dagen), CPU-grafiek en geheugen, netwerksnelheid, wifi, volume,
+  komende uren en dagen), CPU-grafiek en geheugen, netwerksnelheid, snelle instellingen (wifi, Bluetooth, niet storen, toetsenbord, volume, accu), volume,
   accu, agenda en klok met kalender (incl. weeknummers), plus
   [eigen widgets](#eigen-widgets) en statuswidgets voor je eigen diensten.
 - **Systeemvak**: de pictogrammen van apps (OneDrive, Discord, Steam, …)
@@ -78,10 +78,10 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
 | Muis even op een app houden | Live voorbeelden van de vensters; klik er een om het naar voren te halen, × sluit het (uit te zetten in de instellingen) |
 | Middelste muisknop of Shift+klik op een app | Nieuw venster |
 | Rechtsklik op een app | Menu: vensters, vastmaken/losmaken, verplaatsen, sluiten |
-| Knop met het puntenraster | Startmenu van Windows |
-| Rechtsklik op een lege plek of het puntenraster | Instellingen, Windows-instellingen, Taakbeheer, Taakweergave, afsluiten |
+| Knop met het puntenraster | Startmenu van Windows; rechtsklik: een menu met de onderdelen van het Win+X-menu van Windows (Apparaatbeheer, Terminal, afsluiten…) |
+| Rechtsklik op een lege plek | Taakbeheer, Taakweergave, Bureaublad tonen, Windows-instellingen; daaronder Dockey-instellingen en afsluiten |
 | Klik op de klok | Kalender, met knop naar het meldingencentrum |
-| Klik op wifi | Beschikbare netwerken; rechtsklik opent de netwerkinstellingen |
+| Klik op snelle instellingen (wifi, volume, accu) | Paneel met wifi, Bluetooth, niet storen, toetsenbordindeling en volume; scrollen verandert het volume, middelste knop dempt |
 | Scrollen op volume | Harder/zachter; middelste knop dempt; klik opent de snelle instellingen |
 | Klik op CPU/RAM | Taakbeheer |
 | Klik op het weer | Nu, de komende uren en zeven dagen |

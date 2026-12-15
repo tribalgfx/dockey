@@ -78,7 +78,7 @@ function create() {
         ]
       : [],
     taskbar: 'hidden', reserveSpace: true, expandOnMaximize: true, autostart: false, clock24: true, showSeconds: false,
-    widgets: { media: true, weather: true, system: true, network: params.has('net'), wifi: true, volume: true, battery: true, agenda: true, tray: true, clock: true },
+    widgets: { media: true, weather: true, system: true, network: params.has('net'), quick: true, wifi: false, volume: false, battery: false, agenda: true, tray: true, clock: true },
     weather: { place: 'Utrecht', lat: 52.09, lon: 5.12 },
     pinned: ['explorer.exe', 'browser.exe', 'firefox.exe', 'code.exe', 'terminal.exe', 'muziek.exe'].map((exe) => {
       const key = Object.keys(apps).find((k) => k.endsWith(exe));
@@ -121,7 +121,8 @@ function create() {
   const pushShell = () => bus.emit('shell', snapshot());
   const pushConfig = () => bus.emit('config', structuredClone(config));
 
-  const stats = { cpu: 18, ram: 61, ramUsedGb: 9.8, ramTotalGb: 16, battery: 82, charging: true, down: 2.4e6, up: 2.1e5, volume: 0.46, muted: false, net: { wifi: true, bars: 4, internet: true, name: 'Thuis' } };
+  const stats = { cpu: 18, ram: 61, ramUsedGb: 9.8, ramTotalGb: 16, battery: 82, charging: true, down: 2.4e6, up: 2.1e5, volume: 0.46, muted: false, net: { wifi: true, bars: 4, internet: true, name: 'Thuis' }, dnd: params.has('dnd'), layout: 68355089 };
+  let mockBluetooth = true;
   const media = {
     title: 'Nachtrit', artist: 'De Voorbeeldband', playing: true,
     position: 74, duration: 213, at: Date.now(), seek: true, shuffle: false, repeat: 'none', app: 'Spotify.exe',
@@ -336,6 +337,9 @@ function create() {
     media_show: () => console.log('[mock] speler naar voren'),
     set_volume: ({ level }) => void (stats.volume = level),
     set_mute: ({ muted }) => void (stats.muted = muted),
+    quick_state: () => ({ stats: { ...stats }, bluetooth: mockBluetooth, layouts: [{ hkl: 68355089, short: 'NLD', name: 'Nederlands (Nederland)' }, { hkl: 67699721, short: 'ENU', name: 'Engels (Verenigde Staten)' }] }),
+    set_bluetooth: ({ on }) => void (mockBluetooth = on),
+    set_layout: ({ hkl }) => void (stats.layout = hkl),
     quit: () => console.log('[mock] afsluiten'),
     open_popup: async ({ id, kind, payload, anchorX, anchorY }) => {
       if (popup.id === id && (popup.visible || Date.now() - popup.blurredAt < 350)) {
