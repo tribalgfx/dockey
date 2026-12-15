@@ -54,13 +54,15 @@ pub fn send(name: &str) {
 }
 
 /// Het venster "Windows afsluiten" (afsluiten, opnieuw opstarten, afmelden…).
+/// Rechtstreeks naar de taakbalk van Windows: Shell.Application.ShutdownWindows
+/// stuurt naar het eerste `Shell_TrayWnd`, en dat is het systeemvak van Dockey.
 fn shutdown_dialog() {
-    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED};
-    use windows::Win32::UI::Shell::{IShellDispatch, Shell};
-    unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-        if let Ok(shell) = CoCreateInstance::<_, IShellDispatch>(&Shell, None, CLSCTX_INPROC_SERVER) {
-            let _ = shell.ShutdownWindows();
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_COMMAND};
+    const IDM_EXITWIN: usize = 506; // menuopdracht van de taakbalk voor dit venster
+    if let Some(tray) = crate::tray::explorer_tray() {
+        unsafe {
+            let _ = PostMessageW(Some(tray), WM_COMMAND, WPARAM(IDM_EXITWIN), LPARAM(0));
         }
     }
 }

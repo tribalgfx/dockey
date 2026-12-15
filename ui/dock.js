@@ -51,11 +51,10 @@ function markOpen(id) {
 const dockMenu = () => ({
   items: [
     ...(state.update ? [{ label: t('update.menu', state.update.version), icon: 'down', bold: true, emit: 'open-update' }, { sep: true }] : []),
-    // Eerst Windows, dan Dockey zelf (zoals "Taakbalkinstellingen" onderaan in Windows).
+    // Eerst Windows, dan Dockey zelf. Windows-instellingen staat in het menu van Start.
     { label: t('menu.taskManager'), icon: 'chart', action: { cmd: 'launch', args: { target: 'taskmgr.exe' } } },
     { label: t('menu.taskView'), icon: 'windows', action: { cmd: 'send_keys', args: { name: 'taskview' } } },
     { label: t('menu.showDesktop'), icon: 'desktop', action: { cmd: 'send_keys', args: { name: 'desktop' } } },
-    { label: t('menu.windowsSettings'), icon: 'gear', action: { cmd: 'launch', args: { target: 'ms-settings:' } } },
     { sep: true },
     { label: t('menu.settings'), icon: 'dock', emit: 'open-settings' },
     { label: t('menu.quit'), icon: 'power', danger: true, action: { cmd: 'quit' } },

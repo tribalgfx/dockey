@@ -79,7 +79,7 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
 | Middelste muisknop of Shift+klik op een app | Nieuw venster |
 | Rechtsklik op een app | Menu: vensters, vastmaken/losmaken, verplaatsen, sluiten |
 | Knop met het puntenraster | Startmenu van Windows; rechtsklik: een menu met de onderdelen van het Win+X-menu van Windows (Apparaatbeheer, Terminal, afsluiten…) |
-| Rechtsklik op een lege plek | Taakbeheer, Taakweergave, Bureaublad tonen, Windows-instellingen; daaronder Dockey-instellingen en afsluiten |
+| Rechtsklik op een lege plek | Taakbeheer, Taakweergave, Bureaublad tonen; daaronder Dockey-instellingen en afsluiten |
 | Klik op de klok | Kalender, met knop naar het meldingencentrum |
 | Klik op snelle instellingen (wifi, volume, accu) | Paneel met wifi, Bluetooth, niet storen, toetsenbordindeling en volume; scrollen verandert het volume, middelste knop dempt |
 | Scrollen op volume | Harder/zachter; middelste knop dempt; klik opent de snelle instellingen |

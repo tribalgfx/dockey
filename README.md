@@ -79,7 +79,7 @@ sight.
 | Middle click or Shift+click on an app | New window |
 | Right-click an app | Menu: windows, pin/unpin, move, close |
 | Button with the dot grid | Windows Start menu; right-click: a menu with the parts of the Windows Win+X menu (Device Manager, Terminal, shut down…) |
-| Right-click an empty spot | Task Manager, Task view, Show desktop, Windows settings; below that Dockey settings and exit |
+| Right-click an empty spot | Task Manager, Task view, Show desktop; below that Dockey settings and exit |
 | Click the clock | Calendar, with a button to the notification centre |
 | Click quick settings (Wi-Fi, volume, battery) | Panel with Wi-Fi, Bluetooth, do not disturb, keyboard layout and volume; scroll changes the volume, middle click mutes |
 | Scroll on volume | Louder/quieter; middle click mutes; a click opens Quick Settings |
