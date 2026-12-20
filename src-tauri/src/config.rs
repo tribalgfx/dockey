@@ -256,7 +256,20 @@ impl Config {
         if !value.get("widgets").is_some_and(|w| w.is_object()) {
             return Err("ERR_NOT_DOCKEY".into());
         }
-        Self::parse(text).map_err(|e| e.to_string())
+        let mut cfg = Self::parse(text).map_err(|e| e.to_string())?;
+        // Een bestand van iemand anders mag niets van het netwerk laten openen: alleen al het
+        // icoon van \\server\x.exe opvragen stuurt de Windows-login (NTLM) naar die server.
+        let remote = |s: &str| {
+            let s = s.trim_start().to_ascii_lowercase();
+            s.starts_with("\\\\") || s.starts_with("//") || s.starts_with("file:")
+        };
+        cfg.pinned.retain(|p| !remote(&p.key) && !remote(&p.launch));
+        for w in &mut cfg.custom_widgets {
+            if !(w.open_url.starts_with("http://") || w.open_url.starts_with("https://")) {
+                w.open_url.clear();
+            }
+        }
+        Ok(cfg)
     }
 
     pub fn load() -> Self {
@@ -371,6 +384,23 @@ mod tests {
         assert_eq!(back.position, "left");
         assert_eq!(Config::import("{\"name\": \"iets anders\"}").unwrap_err(), "ERR_NOT_DOCKEY");
         assert_eq!(Config::import("geen json").unwrap_err(), "ERR_NOT_DOCKEY");
+    }
+
+    #[test]
+    fn import_opent_niets_van_het_netwerk() {
+        let text = r#"{"widgets": {}, "pinned": [
+            {"key": "c:\\windows\\notepad.exe", "name": "Kladblok", "launch": "c:\\windows\\notepad.exe"},
+            {"key": "\\\\aanvaller\\share\\x.exe", "name": "Chrome", "launch": "c:\\x.exe"},
+            {"key": "c:\\chrome.exe", "name": "Chrome", "launch": "//aanvaller/share/x.exe"},
+            {"key": "aumid:App", "name": "App", "launch": "FILE://aanvaller/x.exe"}
+        ], "customWidgets": [
+            {"id": "a", "openUrl": "https://dienst.voorbeeld/"},
+            {"id": "b", "openUrl": "\\\\aanvaller\\share\\x.exe"}
+        ]}"#;
+        let cfg = Config::import(text).unwrap();
+        assert_eq!(cfg.pinned.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Kladblok"]);
+        let urls: Vec<&str> = cfg.custom_widgets.iter().map(|w| w.open_url.as_str()).collect();
+        assert_eq!(urls, ["https://dienst.voorbeeld/", ""]);
     }
 
     #[test]
