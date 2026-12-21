@@ -77,6 +77,8 @@ struct Notch {
     open: bool,
     /// Grootte van de uitgeklapte notch in CSS-pixels (meet de interface).
     size: (f64, f64),
+    /// Grootte van de dichte notch zolang hij iets meldt; None = het lipje.
+    live: Option<(f64, f64)>,
 }
 
 /// Een balkvenster en het scherm waar het bij hoort.
@@ -848,7 +850,7 @@ fn layout_notch(app: &AppHandle, cfg: &Config) {
     let fullscreen = primary.is_some() && state.shell.lock().unwrap().fullscreen == primary;
     let (w, h) = {
         let n = state.notch.lock().unwrap();
-        if n.open { n.size } else { NOTCH_LIP }
+        if n.open { n.size } else { n.live.unwrap_or(NOTCH_LIP) }
     };
     let scale = monitor.scale_factor();
     let (w, h) = ((w * scale).round() as i32, (h * scale).round() as i32);
@@ -881,6 +883,14 @@ fn open_notch(app: AppHandle, state: State<AppState>, width: f64, height: f64) {
     if opened {
         let _ = app.emit_to(NOTCH, "notch", true);
     }
+}
+
+/// De dichte notch toont een melding van `size` CSS-pixels, of (None) weer
+/// alleen het lipje.
+#[tauri::command(async)]
+fn notch_live(app: AppHandle, state: State<AppState>, size: Option<(f64, f64)>) {
+    state.notch.lock().unwrap().live = size;
+    request_notch_layout(&app);
 }
 
 /// Klapt de notch dicht als de muis er een halve seconde af is, tenzij er
@@ -1289,6 +1299,7 @@ fn main() {
             preview_ready,
             close_preview,
             open_notch,
+            notch_live,
             set_backdrop,
             check_update,
             install_update,

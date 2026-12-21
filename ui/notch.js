@@ -1,18 +1,19 @@
 // De notch: een zwart paneel midden bovenaan het scherm, naast de balk. Dicht
-// is het een smal lipje; komt de muis daarop, dan meten we de inhoud en zet de
+// is het een smal lipje (of een regel met een storing, een afspraak of het
+// nummer); komt de muis daarop, dan meten we de inhoud en zet de
 // backend het venster op die maat (open_notch). Dichtklappen doet de backend
 // als de muis weg is. Welke widgets erin staan, kies je bij Instellingen →
 // Widgets; die staan dan niet in de balk.
 import { invoke, listen, emit, el, applyLook, setAcrylicSupport, setSystemLook, isMock } from './api.js';
 import { t, locale, setSystemLanguage, errorText } from './i18n.js';
 import { glyph } from './glyphs.js';
-import { renderTemplate, parseStatus, effectiveOrder, inNotch } from './widgets.js';
+import { renderTemplate, parseStatus, effectiveOrder, inNotch, liveItems, pickLive, playingTrack } from './widgets.js';
 import { eventsOnDay, startOfDay, addDays, fmtTime, fmtWhen, upcoming } from './agenda.js';
 import { currentWeather } from './weather.js';
 
 const root = document.documentElement;
 const panel = document.getElementById('notch');
-const state = { config: null, media: null, agenda: { events: [], errors: [], calendars: [] }, weather: null };
+const state = { config: null, media: null, agenda: { events: [], errors: [], calendars: [] }, weather: null, alerts: {} };
 const cards = {}; // sleutel → { root, update() }
 let timers = [];
 
@@ -187,6 +188,10 @@ function buildCustom(cw) {
       const body = await invoke('fetch_url', { url: cw.url, insecure: cw.insecure });
       if (cw.kind === 'status') {
         const s = parseStatus(body, cw.url);
+        // Onbereikbaar telt niet als storing: dan blijft de laatste stand staan.
+        state.alerts[`custom:${cw.id}`] = s;
+        if (s.status === 'ok') seen.delete(`custom:${cw.id}`); // een volgende storing weer melden
+        updateLive();
         node.dataset.status = s.status;
         text.textContent = s.text;
         node.title = s.detail || '';
@@ -260,7 +265,7 @@ function notchLook(config) {
 let backdropKey = '';
 function syncBackdrop() {
   if (isMock) return;
-  const radius = root.hasAttribute('data-open') ? 8 : 0;
+  const radius = root.hasAttribute('data-open') || root.dataset.live ? 8 : 0;
   const rect = root.hasAttribute('data-acrylic') ? { x: 0, y: -radius, width: innerWidth, height: innerHeight + radius } : null;
   const key = JSON.stringify([rect, radius]);
   if (key === backdropKey) return;
@@ -268,6 +273,55 @@ function syncBackdrop() {
   invoke('set_backdrop', { rect, radius }).catch(() => {});
 }
 addEventListener('resize', syncBackdrop);
+
+// --------------------------------------------- meldingen in de dichte notch --
+
+const live = document.getElementById('live');
+const seen = new Map(); // id → sleutel die al groot getoond is
+let current = null; // wat nu groot staat
+let currentTimer = 0;
+let liveSize = 'null';
+let resizedAt = 0;
+
+/** Zet `data-live`: "new" (net gebeurd, groot), "on" (smalle regel) of niets
+ *  (het lipje), en meldt de maat aan de backend. */
+function updateLive() {
+  if (!state.config) return;
+  const items = liveItems(state.config, state, Date.now());
+  const { item, big } = pickLive(items, seen, current);
+  if (!big) {
+    clearTimeout(currentTimer);
+    current = null;
+  } else if (item.id !== current?.id || item.key !== current.key) {
+    current = item;
+    seen.set(item.id, item.key);
+    clearTimeout(currentTimer);
+    currentTimer = setTimeout(() => {
+      current = null;
+      updateLive();
+    }, item.kind === 'media' ? 4000 : 8000);
+  }
+  if (item) {
+    const [img, dot, title, sub] = live.children;
+    root.dataset.live = big ? 'new' : 'on';
+    live.dataset.kind = item.kind;
+    title.textContent = item.title;
+    sub.textContent = item.sub;
+    img.hidden = !item.img;
+    if (item.img && img.src !== item.img) img.src = item.img;
+    dot.hidden = !item.color;
+    dot.style.background = item.color ?? '';
+  } else delete root.dataset.live;
+  sendLive();
+}
+
+function sendLive() {
+  const size = root.dataset.live ? [Math.ceil(live.offsetWidth), Math.ceil(live.offsetHeight)] : null;
+  if (JSON.stringify(size) === liveSize) return;
+  liveSize = JSON.stringify(size);
+  resizedAt = Date.now();
+  invoke('notch_live', { size });
+}
 
 let builtFor = '';
 function setConfig(config) {
@@ -279,12 +333,17 @@ function setConfig(config) {
     builtFor = key;
     build();
   }
+  updateLive();
 }
 
 // ------------------------------------------------------------ open/dicht --
 
 const size = () => ({ width: Math.ceil(panel.offsetWidth), height: Math.ceil(panel.offsetHeight) });
-root.addEventListener('mouseenter', () => !root.hasAttribute('data-open') && invoke('open_notch', size()));
+// Groeit de dichte notch onder een stilstaande muis, dan meldt de webweergave
+// dat ook als beweging; daar klapt hij niet van uit.
+const hover = () => !root.hasAttribute('data-open') && Date.now() - resizedAt > 300 && invoke('open_notch', size());
+root.addEventListener('mouseenter', hover);
+root.addEventListener('mousemove', hover);
 // Verandert de inhoud terwijl hij open is (er gaat muziek spelen), dan de maat mee.
 new ResizeObserver(() => root.hasAttribute('data-open') && invoke('open_notch', size())).observe(panel);
 document.addEventListener('contextmenu', (e) => e.preventDefault()); // geen menu van de webweergave
@@ -295,10 +354,12 @@ await Promise.all([
   listen('media', (media) => {
     state.media = media;
     update('media');
+    updateLive();
   }),
   listen('agenda', (agenda) => {
     state.agenda = agenda;
     update('agenda');
+    updateLive();
   }),
 ]);
 
@@ -307,7 +368,9 @@ setAcrylicSupport(initial.acrylic);
 setSystemLook(initial.look);
 setSystemLanguage(initial.systemLanguage);
 state.media = initial.media;
+seen.set('media', playingTrack(state.media)); // speelde al: meteen de smalle regel
 setConfig(initial.config);
 emit('agenda:request');
 setInterval(() => update('agenda'), 60 * 1000); // vandaag schuift door
-if (isMock) root.setAttribute('data-open', ''); // in de browser altijd open
+setInterval(updateLive, 10 * 1000); // aftellen naar een afspraak
+if (isMock && !new URLSearchParams(location.search).has('dicht')) root.setAttribute('data-open', ''); // in de browser altijd open

@@ -54,7 +54,10 @@ systeemvak en live widgets, terwijl de gewone Windows-taakbalk uit beeld gaat.
   albumhoes, de komende week van je agenda, het weer en je eigen widgets. Je
   kiest welke widgets in de notch staan; die gaan dan uit de balk. De notch
   heeft een eigen kleur en transparantie: zwart, zoals de balk, of een van de
-  kleuren.
+  kleuren. De dichte notch meldt een storing of waarschuwing van een
+  statuswidget, een afspraak binnen 10 minuten en het nummer dat speelt: eerst
+  even groot, daarna als smalle regel (een waarschuwing alleen even). Uit te
+  zetten bij Instellingen → Notch.
 - **Taal**: Nederlands of Engels, net als de weergavetaal van Windows. Een
   andere taal kies je in Instellingen → Algemeen → Taal; die geldt meteen.
 - **Bijwerken**: Dockey meldt zelf als er een nieuwe versie is en werkt na een

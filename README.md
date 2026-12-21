@@ -54,6 +54,10 @@ sight.
   your calendar, the weather and your own widgets. You choose which widgets go
   in the notch (Settings → Notch); those then leave the bar. The notch has
   its own colour and transparency: black, like the bar, or any of the colours.
+  The closed notch reports an outage or warning from a status widget, an
+  appointment within 10 minutes and the current track: large for a moment,
+  then as a thin line (a warning only for a moment). You can turn this off in
+  Settings → Notch.
 - **Language**: English or Dutch, following the Windows display language. To
   pick another language, go to Settings → General → Language; it applies
   right away.

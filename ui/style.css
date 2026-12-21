@@ -1157,8 +1157,28 @@ html[data-acrylic] body.notch-page { --n-radius: 8px; }
 }
 html:not([data-open]) #notch { visibility: hidden; }
 html:not([data-open]) body.notch-page::before { position: fixed; border-radius: 0 0 6px 6px; }
+html[data-live]:not([data-open]) body.notch-page::before { border-radius: 0 0 12px 12px; }
+html[data-live][data-acrylic]:not([data-open]) body.notch-page::before { border-radius: 0 0 8px 8px; }
 html[data-open] #notch { animation: notch-open .22s var(--ease); }
 @keyframes notch-open { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -1px 0); } }
+
+/* Een melding in de dichte notch: "new" groot, daarna een smalle regel. */
+#live {
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  width: max-content; min-width: 180px; height: 22px; padding: 0 12px; font-size: .8em; white-space: nowrap;
+}
+html[data-open] #live, html:not([data-live]) #live { visibility: hidden; }
+#live img { width: 14px; height: 14px; border-radius: 3px; object-fit: cover; }
+#live [hidden] { display: none; }
+#live i { flex: none; width: 7px; height: 7px; border-radius: 50%; }
+#live span { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+#live .title { font-weight: 600; }
+#live .sub { color: var(--ink-2); }
+#live .sub:empty, html:not([data-live="new"]) #live[data-kind="media"] .sub { display: none; }
+html[data-live="new"] #live { height: 40px; gap: 10px; font-size: 1em; animation: live-in .25s var(--ease); }
+html[data-live="new"] #live img { width: 26px; height: 26px; border-radius: 6px; }
+@keyframes live-in { from { opacity: 0; } }
 
 #notch .card {
   display: flex; flex-direction: column; justify-content: center; gap: 2px;

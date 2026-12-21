@@ -129,6 +129,9 @@ pub struct Config {
     pub notch_theme: String,
     /// Transparantie van de notch in procent, als bij `transparency`.
     pub notch_transparency: u32,
+    /// Toont de dichte notch storingen, naderende afspraken en het nummer dat speelt
+    /// (van de widgets die in de notch staan)?
+    pub notch_live: bool,
     pub calendars: Vec<Calendar>,
     /// Systeemvakpictogrammen die in de balk staan; de rest zit achter ^.
     pub tray_pinned: Vec<String>,
@@ -164,6 +167,7 @@ impl Default for Config {
             notch_widgets: vec!["media".into(), "agenda".into()],
             notch_theme: "notch".into(),
             notch_transparency: 0,
+            notch_live: true,
             calendars: Vec::new(),
             tray_pinned: Vec::new(),
             weather: Weather::default(),

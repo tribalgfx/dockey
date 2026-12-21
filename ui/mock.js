@@ -4,7 +4,7 @@
 // URL-parameters: ?lang=en&theme=wit&style=fluent&light=1&accent=%23e81123&size=l&layout=bar&max=1&popup=settings|calendar|menu|dock-menu
 //                 &page=look|place|widgets|custom|calendars|windows|general (onderdeel van de instellingen)
 //                 &geenvoorbeelden (venstervoorbeelden uit)
-//                 &notch (notch aan; open notch.html om hem te bekijken) &notchtheme=wit|bar|…
+//                 &notch (notch aan; open notch.html om hem te bekijken) &notchtheme=wit|bar|… &dicht (de dichte notch)
 
 function create() {
   const params = new URLSearchParams(location.search);
@@ -70,6 +70,7 @@ function create() {
     notchWidgets: ['media', 'agenda', 'weather', 'custom:st'],
     notchTheme: params.get('notchtheme') ?? 'notch',
     notchTransparency: 0,
+    notchLive: true,
     trayPinned: params.has('tray') ? ['onedrive', 'discord'] : [],
     calendars: params.has('agenda')
       ? [
@@ -336,6 +337,7 @@ function create() {
       else Object.assign(media, { position: 0, at: Date.now() }, cmd === 'next' ? { title: 'Ochtendgloren', artist: 'Het Voorbeeldkwartet' } : { title: 'Nachtrit', artist: 'De Voorbeeldband' });
       bus.emit('media', { ...media });
     },
+    notch_live: ({ size }) => console.log('[mock] dichte notch', size),
     media_show: () => console.log('[mock] speler naar voren'),
     set_volume: ({ level }) => void (stats.volume = level),
     set_mute: ({ muted }) => void (stats.muted = muted),

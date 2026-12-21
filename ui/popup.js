@@ -877,6 +877,10 @@ function notchPage() {
   return [
     group(null, field(t('notch.label'), toggle(() => config.notch, (c, v) => (c.notch = v)), t('notch.hint'))),
     idle(shown, !config.notch),
+    idle(
+      group(null, field(t('notch.live'), toggle(() => config.notchLive !== false, (c, v) => (c.notchLive = v)), t('notch.liveHint'))),
+      !config.notch,
+    ),
     idle(colour, !config.notch),
   ];
 }
