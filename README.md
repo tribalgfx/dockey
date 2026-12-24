@@ -291,7 +291,9 @@ cargo build --release
 ```
 
 The result is in `target\release\dockey.exe`. Node or npm isn't needed: the
-interface is plain HTML/CSS/JS without a build step.
+interface is plain HTML/CSS/JS without a build step. Run from `target`, Dockey
+leaves "Start with Windows" alone, so a test build doesn't replace the installed
+Dockey there.
 
 ## If the Windows taskbar doesn't come back
 
@@ -365,6 +367,7 @@ src-tauri/           Windows side (Rust, Tauri 2)
   src/shell.rs           tracking open windows, activate/minimise/close
   src/taskbar.rs         hiding and restoring the Windows taskbar
   src/appbar.rs          reserving screen space
+  src/autostart.rs       "Start with Windows"
   src/backdrop.rs        real blur (acrylic) behind Glass, Fluent and Cupertino
   src/look.rs            light/dark mode and accent colour of Windows
   src/icons.rs           fetching app icons

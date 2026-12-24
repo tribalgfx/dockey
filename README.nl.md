@@ -292,7 +292,9 @@ cargo build --release
 ```
 
 Het resultaat staat in `target\release\dockey.exe`. Node of npm is niet
-nodig: de interface is gewone HTML/CSS/JS zonder bouwstap.
+nodig: de interface is gewone HTML/CSS/JS zonder bouwstap. Vanuit `target` laat
+Dockey "Starten met Windows" met rust, zodat een testbuild daar niet de plek van
+de geïnstalleerde Dockey inneemt.
 
 ## Als de Windows-taakbalk niet terugkomt
 
@@ -370,6 +372,7 @@ src-tauri/           Windows-kant (Rust, Tauri 2)
   src/shell.rs           open vensters volgen, activeren/minimaliseren/sluiten
   src/taskbar.rs         Windows-taakbalk verbergen en terugzetten
   src/appbar.rs          schermruimte reserveren
+  src/autostart.rs       "Starten met Windows"
   src/backdrop.rs        echte vervaging (acrylic) achter Glas, Fluent en Cupertino
   src/look.rs            licht/donker en accentkleur van Windows
   src/icons.rs           app-iconen ophalen

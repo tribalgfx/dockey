@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod appbar;
+mod autostart;
 mod backdrop;
 mod config;
 mod filedialog;
@@ -30,7 +31,6 @@ use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
-use tauri_plugin_autostart::ManagerExt;
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 
@@ -252,10 +252,7 @@ fn request_layout(app: &AppHandle) {
 fn apply_config(app: &AppHandle, cfg: &Config) {
     taskbar::apply(&cfg.taskbar);
     tray::set_enabled(cfg.widgets.tray);
-    let auto = app.autolaunch();
-    if auto.is_enabled().unwrap_or(false) != cfg.autostart {
-        let _ = if cfg.autostart { auto.enable() } else { auto.disable() };
-    }
+    autostart::sync(app, cfg.autostart);
     refresh_tray_menu(app); // de taal kan veranderd zijn
     request_layout(app);
 }
@@ -1134,12 +1131,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     tray::set_enabled(cfg.widgets.tray);
     // Autostart gelijktrekken met de instelling (o.a. na het overnemen van
     // Lichtbalk-instellingen, of als het exe-bestand verplaatst is).
-    let auto = handle.autolaunch();
-    if cfg.autostart {
-        let _ = auto.enable(); // ook opnieuw, zodat het pad naar dockey.exe klopt
-    } else if auto.is_enabled().unwrap_or(false) {
-        let _ = auto.disable();
-    }
+    autostart::sync(&handle, cfg.autostart);
     layout(&handle);
     if let Some(dock) = handle.get_webview_window("dock") {
         let _ = dock.show();
